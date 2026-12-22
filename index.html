@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SIM &amp; Dashboard Bisnis</title>
+  <title>SIM ZEWOTWIN — Dashboard &amp; Manajemen</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
   <link rel="stylesheet" href="css/style.css" />
@@ -12,9 +12,9 @@
   <!-- Sidebar Desktop -->
   <aside class="hidden md:flex md:w-60 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-slate-200 p-4">
     <div class="flex items-center gap-3 px-2 mb-6">
-      <div class="w-9 h-9 rounded-xl bg-slate-900 text-emerald-400 flex items-center justify-center font-bold">S</div>
+      <div class="w-9 h-9 rounded-xl bg-slate-900 text-emerald-400 flex items-center justify-center font-bold">Z</div>
       <div>
-        <div class="font-bold text-sm text-slate-900 leading-tight">SIM Fashion</div>
+        <div class="font-bold text-sm text-slate-900 leading-tight">SIM ZEWOTWIN</div>
         <div class="text-[11px] text-slate-400">Dashboard &amp; 6 Modul</div>
       </div>
     </div>
@@ -65,10 +65,15 @@
   <header class="md:hidden sticky top-0 z-30 bg-white border-b border-slate-200">
     <div class="flex items-center justify-between px-4 py-3">
       <div class="flex items-center gap-2">
-        <div class="w-8 h-8 rounded-lg bg-slate-900 text-emerald-400 flex items-center justify-center font-bold text-sm">S</div>
-        <span class="font-bold text-sm text-slate-900">SIM Fashion</span>
+        <div class="w-8 h-8 rounded-lg bg-slate-900 text-emerald-400 flex items-center justify-center font-bold text-sm">Z</div>
+        <div>
+          <span class="font-bold text-sm text-slate-900 block leading-tight">SIM ZEWOTWIN</span>
+          <span id="user-display-role-mobile" class="text-[10px] font-medium text-emerald-700">STAFF</span>
+        </div>
       </div>
-      <a href="login.html" class="text-xs font-medium text-slate-600 px-2.5 py-1 rounded-lg bg-slate-100">Akun</a>
+      <button id="btn-logout-mobile" type="button" class="text-xs font-medium text-rose-700 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100">
+        Keluar
+      </button>
     </div>
     <nav class="flex gap-1.5 overflow-x-auto no-scrollbar px-3 pb-2.5 text-xs font-medium text-slate-600">
       <button data-tab="dashboard" class="nav-item active shrink-0 px-3 py-1.5 rounded-lg">Dashboard</button>
@@ -84,7 +89,7 @@
   <!-- Konten Utama -->
   <main class="flex-1 md:ml-60 p-4 sm:p-6 max-w-7xl w-full">
     <div id="config-banner" class="hidden mb-5 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed">
-      <strong>Langkah Aktivasi:</strong> Buka <code class="bg-amber-100 px-1 rounded">js/supabase-config.js</code> di Acode lalu isi <code class="bg-amber-100 px-1 rounded">SUPABASE_URL</code> dan <code class="bg-amber-100 px-1 rounded">SUPABASE_ANON_KEY</code> dari proyek Supabase Anda. Setelah di-push ke GitHub &amp; Vercel, aplikasi langsung aktif dengan data real-time.
+      <strong>Langkah Aktivasi:</strong> Buka <code class="bg-amber-100 px-1 rounded">js/supabase-config.js</code> lalu isi <code class="bg-amber-100 px-1 rounded">SUPABASE_URL</code> dan <code class="bg-amber-100 px-1 rounded">SUPABASE_ANON_KEY</code> dari proyek Supabase Anda.
     </div>
 
     <section id="section-dashboard" class="view-section active"></section>

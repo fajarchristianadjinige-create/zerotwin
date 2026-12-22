@@ -42,15 +42,21 @@ async function init() {
 
   const userNameEl = document.getElementById('user-display-name');
   const userRoleEl = document.getElementById('user-display-role');
+  const userRoleMobileEl = document.getElementById('user-display-role-mobile');
+
   if (session.profile) {
+    const roleText = (session.profile.role || 'staff').toUpperCase();
     if (userNameEl) userNameEl.textContent = session.profile.full_name || session.profile.email;
-    if (userRoleEl) userRoleEl.textContent = session.profile.role.toUpperCase();
+    if (userRoleEl) userRoleEl.textContent = roleText;
+    if (userRoleMobileEl) userRoleMobileEl.textContent = roleText;
   } else if (userNameEl) {
     userNameEl.textContent = 'Mode Pratinjau';
     if (userRoleEl) userRoleEl.textContent = 'BELUM TERHUBUNG';
+    if (userRoleMobileEl) userRoleMobileEl.textContent = 'BELUM TERHUBUNG';
   }
 
   document.getElementById('btn-logout')?.addEventListener('click', signOut);
+  document.getElementById('btn-logout-mobile')?.addEventListener('click', signOut);
 
   document.querySelectorAll('.nav-item').forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
