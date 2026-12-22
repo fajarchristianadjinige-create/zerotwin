@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Masuk — SIM ZEWOTWIN — Dashboard &amp; Manajemen</title>
+  <title>Masuk — SIM ZEWOTWIN</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -11,11 +11,11 @@
   <div class="w-full max-w-md bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
     <div class="flex items-center gap-3 mb-6">
       <div class="w-10 h-10 rounded-xl bg-slate-900 text-emerald-400 flex items-center justify-center font-bold text-lg">
-        S
+        Z
       </div>
       <div>
         <h1 class="text-lg font-bold text-slate-900 leading-tight">SIM ZEWOTWIN</h1>
-        <p class="text-xs text-slate-500">Terhubung ke Supabase Auth</p>
+        <p class="text-xs text-slate-500">Akses khusus pengguna terdaftar</p>
       </div>
     </div>
 
@@ -23,17 +23,7 @@
       <strong>Belum dikonfigurasi:</strong> Buka file <code class="bg-amber-100 px-1 rounded">js/supabase-config.js</code> lalu isi <code class="bg-amber-100 px-1 rounded">SUPABASE_URL</code> dan <code class="bg-amber-100 px-1 rounded">SUPABASE_ANON_KEY</code>.
     </div>
 
-    <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl mb-5 text-sm font-medium">
-      <button id="tab-login" type="button" class="py-2 rounded-lg bg-white shadow-sm text-slate-900">Masuk</button>
-      <button id="tab-register" type="button" class="py-2 rounded-lg text-slate-600">Daftar</button>
-    </div>
-
     <form id="auth-form" class="space-y-4">
-      <div id="name-field" class="hidden">
-        <label class="block text-xs font-medium text-slate-700 mb-1">Nama Lengkap</label>
-        <input id="full_name" type="text" placeholder="Contoh: Raka Pratama"
-          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
-      </div>
       <div>
         <label class="block text-xs font-medium text-slate-700 mb-1">Email</label>
         <input id="email" type="email" required placeholder="nama@domain.com"
@@ -41,7 +31,7 @@
       </div>
       <div>
         <label class="block text-xs font-medium text-slate-700 mb-1">Password</label>
-        <input id="password" type="password" required minlength="6" placeholder="Minimal 6 karakter"
+        <input id="password" type="password" required minlength="6" placeholder="Masukkan password"
           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
       </div>
 
@@ -54,17 +44,13 @@
     </form>
 
     <p class="mt-5 text-[11px] text-center text-slate-400">
-      Setelah daftar akun pertama, ubah peran menjadi <code class="text-slate-600">owner</code> lewat Supabase SQL Editor.
+      Pendaftaran akun baru hanya dapat dibuat oleh akun <strong>Owner</strong>.
     </p>
   </div>
 
   <script type="module">
     import { supabase, isConfigured } from './js/supabase-config.js';
 
-    let mode = 'login';
-    const tabLogin = document.getElementById('tab-login');
-    const tabRegister = document.getElementById('tab-register');
-    const nameField = document.getElementById('name-field');
     const submitBtn = document.getElementById('submit-btn');
     const msgEl = document.getElementById('auth-message');
 
@@ -78,22 +64,6 @@
       });
     }
 
-    function setMode(nextMode) {
-      mode = nextMode;
-      msgEl.classList.add('hidden');
-      if (mode === 'login') {
-        tabLogin.className = 'py-2 rounded-lg bg-white shadow-sm text-slate-900';
-        tabRegister.className = 'py-2 rounded-lg text-slate-600';
-        nameField.classList.add('hidden');
-        submitBtn.textContent = 'Masuk ke Dashboard';
-      } else {
-        tabRegister.className = 'py-2 rounded-lg bg-white shadow-sm text-slate-900';
-        tabLogin.className = 'py-2 rounded-lg text-slate-600';
-        nameField.classList.remove('hidden');
-        submitBtn.textContent = 'Daftar Akun Baru';
-      }
-    }
-
     function showMessage(text, isError = false) {
       msgEl.textContent = text;
       msgEl.className = `text-xs rounded-xl p-3 ${
@@ -104,40 +74,26 @@
       msgEl.classList.remove('hidden');
     }
 
-    tabLogin.addEventListener('click', () => setMode('login'));
-    tabRegister.addEventListener('click', () => setMode('register'));
-
     document.getElementById('auth-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!isConfigured) return;
 
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
-      const fullName = document.getElementById('full_name').value.trim();
 
       submitBtn.disabled = true;
       submitBtn.textContent = 'Memproses...';
+      msgEl.classList.add('hidden');
 
       try {
-        if (mode === 'login') {
-          const { error } = await supabase.auth.signInWithPassword({ email, password });
-          if (error) throw error;
-          window.location.href = 'index.html';
-        } else {
-          const { error } = await supabase.auth.signUp({
-            email,
-            password,
-            options: { data: { full_name: fullName || email.split('@')[0], role: 'staff' } },
-          });
-          if (error) throw error;
-          showMessage('Pendaftaran berhasil. Silakan cek email untuk verifikasi (jika aktif) atau langsung masuk.');
-          setMode('login');
-        }
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        window.location.href = 'index.html';
       } catch (err) {
-        showMessage(err.message || 'Terjadi kesalahan autentikasi.', true);
+        showMessage(err.message || 'Email atau password salah.', true);
       } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = mode === 'login' ? 'Masuk ke Dashboard' : 'Daftar Akun Baru';
+        submitBtn.textContent = 'Masuk ke Dashboard';
       }
     });
   </script>

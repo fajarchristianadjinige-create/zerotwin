@@ -26,7 +26,7 @@ export async function loadProduk() {
     container.innerHTML = `
       <div class="mb-5">
         <h2 class="text-xl font-bold text-slate-900">Produk &amp; SKU</h2>
-        <p class="text-xs text-slate-500">Atur katalog desain, variasi warna/ukuran, harga, HPP, dan foto di bucket <code>${STORAGE_BUCKET}</code></p>
+        <p class="text-xs text-slate-500">Atur katalog desain, variasi warna/ukuran, harga, HPP, hapus produk/SKU, dan foto di bucket <code>${STORAGE_BUCKET}</code></p>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
@@ -105,6 +105,40 @@ export async function loadProduk() {
         </form>
       </div>
 
+      <!-- Tabel Produk Induk -->
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-6">
+        <div class="p-4 border-b border-slate-100">
+          <h3 class="text-sm font-semibold text-slate-900">Daftar Produk Induk (${products.length})</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 text-slate-500">
+              <tr>
+                <th class="p-3">Kode</th>
+                <th class="p-3">Nama Desain</th>
+                <th class="p-3">Kategori</th>
+                <th class="p-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${products.map((p) => `
+                <tr>
+                  <td class="p-3 font-medium text-slate-900">${escapeHtml(p.product_code)}</td>
+                  <td class="p-3 text-slate-700">${escapeHtml(p.design_name)}<div class="text-[11px] text-slate-400">${escapeHtml(p.description || '')}</div></td>
+                  <td class="p-3 text-slate-600">${escapeHtml(p.category)}</td>
+                  <td class="p-3 text-right">
+                    <button type="button" class="btn-delete-product px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-medium"
+                      data-id="${p.id}" data-name="${escapeHtml(p.design_name)}">
+                      Hapus
+                    </button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- Tabel Katalog SKU -->
       <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
         <div class="p-4 border-b border-slate-100 flex items-center justify-between">
@@ -120,7 +154,7 @@ export async function loadProduk() {
                 <th class="p-3 text-right">Harga Jual</th>
                 <th class="p-3 text-right">HPP</th>
                 <th class="p-3 text-right">Stok</th>
-                <th class="p-3 text-right">Upload Foto</th>
+                <th class="p-3 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -139,12 +173,16 @@ export async function loadProduk() {
                   <td class="p-3 text-right tabular-nums">${formatRupiah(s.selling_price)}</td>
                   <td class="p-3 text-right tabular-nums text-slate-500">${formatRupiah(s.variable_cost)}</td>
                   <td class="p-3 text-right tabular-nums font-semibold ${s.stock_qty <= s.min_stock_alert ? 'text-rose-600' : 'text-slate-900'}">${formatNumber(s.stock_qty)}</td>
-                  <td class="p-3 text-right">
+                  <td class="p-3 text-right whitespace-nowrap space-x-1">
                     <label class="inline-block px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium cursor-pointer">
-                      Ganti Foto
+                      Foto
                       <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden input-upload-row"
                         data-sku-id="${s.id}" data-sku-code="${escapeHtml(s.sku_code)}" />
                     </label>
+                    <button type="button" class="btn-delete-sku px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-medium"
+                      data-id="${s.id}" data-code="${escapeHtml(s.sku_code)}">
+                      Hapus
+                    </button>
                   </td>
                 </tr>
               `).join('')}
@@ -196,6 +234,36 @@ export async function loadProduk() {
       } catch (err) {
         showToast(err.message || 'Gagal menyimpan SKU', 'error');
       }
+    });
+
+    document.querySelectorAll('.btn-delete-product').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!confirm(`Hapus produk "${btn.dataset.name}" beserta seluruh SKU di dalamnya?`)) return;
+        const { error } = await supabase.from('products').delete().eq('id', btn.dataset.id);
+        if (error) {
+          if (error.code === '23503') {
+            return showToast('Produk tidak bisa dihapus karena SKU-nya sudah dipakai di pesanan atau batch produksi.', 'error');
+          }
+          return showToast(error.message || 'Gagal menghapus produk', 'error');
+        }
+        showToast('Produk berhasil dihapus', 'success');
+        loadProduk();
+      });
+    });
+
+    document.querySelectorAll('.btn-delete-sku').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!confirm(`Hapus SKU "${btn.dataset.code}"?`)) return;
+        const { error } = await supabase.from('product_skus').delete().eq('id', btn.dataset.id);
+        if (error) {
+          if (error.code === '23503') {
+            return showToast('SKU tidak bisa dihapus karena sudah tercatat di pesanan atau batch produksi.', 'error');
+          }
+          return showToast(error.message || 'Gagal menghapus SKU', 'error');
+        }
+        showToast('SKU berhasil dihapus', 'success');
+        loadProduk();
+      });
     });
 
     document.querySelectorAll('.input-upload-row').forEach((input) => {
