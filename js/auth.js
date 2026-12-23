@@ -24,14 +24,12 @@ export async function requireAuth() {
       id: session.user.id,
       full_name: session.user.email?.split('@')[0] || 'Pengguna',
       email: session.user.email,
-      role: 'staff',
+      role: 'desainer',
     },
   };
 }
 
 export async function signOut() {
-  if (supabase) {
-    await supabase.auth.signOut();
-  }
+  if (supabase) await supabase.auth.signOut();
   window.location.href = 'login.html';
 }

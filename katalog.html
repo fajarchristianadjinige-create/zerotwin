@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Katalog Eksklusif — ZEROTWIN</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-neutral-950 text-white min-h-screen">
+  <header class="border-b border-white/10 sticky top-0 z-20 bg-neutral-950/90 backdrop-blur">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-white">Z</div>
+        <div>
+          <h1 class="font-extrabold tracking-tight text-sm leading-tight">ZEROTWIN</h1>
+          <p class="text-[11px] text-zinc-400">Satu Desain, Satu Pembeli</p>
+        </div>
+      </div>
+      <a href="login.html" class="text-xs font-medium text-zinc-300 hover:text-white px-3 py-1.5 rounded-lg border border-white/15">
+        Login Tim
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-10">
+    <div class="max-w-2xl mb-8">
+      <p class="text-xs font-semibold uppercase tracking-widest text-blue-500 mb-2">Katalog Eksklusif</p>
+      <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-3">Satu desain, satu pembeli.</h2>
+      <p class="text-sm text-zinc-400 leading-relaxed">
+        Setiap desain hanya tersedia untuk satu pembeli pertama yang menyelesaikan pembayaran. Setelah lunas, desain otomatis dikunci dan ditarik dari katalog ini.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap gap-2 mb-6" id="filter-types">
+      <button data-type="ALL" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-blue-600 text-white">Semua</button>
+    </div>
+
+    <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div class="col-span-full text-center text-sm text-zinc-400 py-12">Memuat desain tersedia...</div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { supabase, WHATSAPP_NUMBER } from './js/supabase-config.js';
+    import { formatRupiah, escapeHtml } from './js/utils.js';
+
+    let designs = [];
+    let selectedType = 'ALL';
+
+    function renderFilters() {
+      const types = [...new Set(designs.map((d) => d.design_type).filter(Boolean))];
+      const wrap = document.getElementById('filter-types');
+      wrap.innerHTML = ['ALL', ...types].map((t) => `
+        <button data-type="${escapeHtml(t)}"
+          class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${selectedType === t ? 'bg-blue-600 text-white' : 'bg-white/10 text-zinc-300 hover:bg-white/20'}">
+          ${t === 'ALL' ? 'Semua Desain' : escapeHtml(t)}
+        </button>
+      `).join('');
+
+      wrap.querySelectorAll('.filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedType = btn.dataset.type;
+          renderFilters();
+          renderGrid();
+        });
+      });
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('catalog-grid');
+      const items = selectedType === 'ALL' ? designs : designs.filter((d) => d.design_type === selectedType);
+
+      if (items.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center text-sm text-zinc-400 py-16 rounded-2xl border border-white/10 bg-white/5">
+          Saat ini belum ada desain baru yang tersedia. Pantau Instagram &amp; TikTok ZEROTWIN untuk rilisan berikutnya.
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = items.map((d) => {
+        const waText = encodeURIComponent(`Halo ZEROTWIN, saya mau pesan desain eksklusif:\n• Kode: ${d.design_code}\n• Nama: ${d.design_name}\n• Harga: ${formatRupiah(d.selling_price)}\n• Ukuran: (isi S/M/L/XL)`);
+        const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${waText}`;
+        return `
+          <article class="bg-zinc-900 border border-white/10 rounded-2xl overflow-hidden flex flex-col">
+            <div class="aspect-square bg-zinc-800 relative flex items-center justify-center overflow-hidden">
+              ${d.image_url
+                ? `<img src="${escapeHtml(d.image_url)}" alt="${escapeHtml(d.design_name)}" class="w-full h-full object-cover" />`
+                : `<div class="text-center p-6"><div class="text-2xl font-extrabold text-white/20">${escapeHtml(d.design_code)}</div><div class="text-xs text-zinc-500 mt-1">Foto menyusul</div></div>`}
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-600 text-white uppercase tracking-wide">
+                Available • 1 of 1
+              </span>
+            </div>
+            <div class="p-4 flex-1 flex flex-col">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-[11px] font-semibold text-blue-400">${escapeHtml(d.design_code)}</span>
+                <span class="text-[11px] text-zinc-400">${escapeHtml(d.design_type)}</span>
+              </div>
+              <h3 class="text-base font-bold text-white mb-1">${escapeHtml(d.design_name)}</h3>
+              <p class="text-xs text-zinc-400 mb-4 flex-1">${escapeHtml(d.description || 'Desain eksklusif satu pembeli.')}</p>
+              <div class="flex items-center justify-between gap-3 pt-3 border-t border-white/10">
+                <span class="text-base font-extrabold text-white tabular-nums">${formatRupiah(d.selling_price)}</span>
+                <a href="${waUrl}" target="_blank" rel="noopener"
+                  class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition">
+                  Pesan via WA
+                </a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function init() {
+      if (!supabase) return;
+      const { data, error } = await supabase
+        .from('designs')
+        .select('id, design_code, design_name, design_type, description, image_url, selling_price')
+        .eq('status', 'available')
+        .gt('selling_price', 0)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        document.getElementById('catalog-grid').innerHTML = `<div class="col-span-full text-center text-sm text-rose-400 py-12">Gagal memuat katalog: ${escapeHtml(error.message)}</div>`;
+        return;
+      }
+      designs = data || [];
+      renderFilters();
+      renderGrid();
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,152 +1,106 @@
 import { supabase } from '../supabase-config.js';
-import { formatDate, formatNumber, todayISO, escapeHtml, getStatusBadge, showToast } from '../utils.js';
+import { formatDate, formatRupiah, escapeHtml, getStatusBadge, showToast } from '../utils.js';
 
-export async function loadProduksi() {
+export async function loadProduksi(currentProfile) {
   const container = document.getElementById('section-produksi');
-  if (!supabase) {
-    container.innerHTML = `<div class="p-6 bg-white rounded-2xl border border-slate-200 text-sm text-slate-600">Hubungkan Supabase di <code>js/supabase-config.js</code> untuk mengelola Produksi &amp; QC.</div>`;
-    return;
-  }
+  if (!supabase) return;
 
   try {
-    const [skuRes, batchRes] = await Promise.all([
-      supabase.from('product_skus').select('id, sku_code, color, size').order('sku_code'),
-      supabase
-        .from('production_batches')
-        .select('*, product_skus(sku_code, color, size)')
-        .order('created_at', { ascending: false }),
-    ]);
+    const { data, error } = await supabase
+      .from('orders')
+      .select('*, designs(design_code, design_name, design_type, image_url, print_file_url), customers(full_name)')
+      .eq('payment_status', 'lunas')
+      .order('paid_at', { ascending: false });
+    if (error) throw error;
 
-    if (skuRes.error) throw skuRes.error;
-    if (batchRes.error) throw batchRes.error;
-
-    const skus = skuRes.data || [];
-    const batches = batchRes.data || [];
+    const queue = data || [];
+    const activeCount = queue.filter((o) => o.production_status !== 'selesai_produksi').length;
 
     container.innerHTML = `
-      <div class="mb-5">
-        <h2 class="text-xl font-bold text-slate-900">Produksi &amp; Quality Control (QC)</h2>
-        <p class="text-xs text-slate-500">Saat status batch diubah ke <strong>selesai</strong>, jumlah QC Lulus otomatis menambah stok SKU</p>
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-widest text-blue-600">Ruang Kerja Tim Produksi</p>
+          <h2 class="text-2xl font-extrabold text-neutral-950">Antrean Produksi (Pesanan Lunas)</h2>
+          <p class="text-xs text-zinc-500">Hanya pesanan yang sudah <strong>Lunas (Desain Sold)</strong> yang masuk ke sini. Setelah ditandai <strong>Selesai Produksi</strong>, produk diteruskan ke Tim Gudang.</p>
+        </div>
+        <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-bold">${activeCount} pesanan aktif</span>
       </div>
 
-      <form id="form-add-batch" class="bg-white rounded-2xl border border-slate-200 p-4 mb-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div>
-          <label class="block text-xs text-slate-600 mb-1">Kode Batch</label>
-          <input name="batch_code" required placeholder="BTC-2026-08" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-600 mb-1">SKU Target</label>
-          <select name="sku_id" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
-            ${skus.map((s) => `<option value="${s.id}">${escapeHtml(s.sku_code)} (${escapeHtml(s.color)}/${escapeHtml(s.size)})</option>`).join('')}
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs text-slate-600 mb-1">Nama Vendor / Konveksi</label>
-          <input name="vendor_name" required placeholder="Konveksi Barokah" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-600 mb-1">Target Qty</label>
-          <input name="planned_qty" type="number" min="1" required placeholder="30" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-600 mb-1">Biaya Produksi / Unit</label>
-          <input name="unit_production_cost" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-600 mb-1">Jadwal Selesai (Due Date)</label>
-          <input name="due_date" type="date" value="${todayISO()}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-        </div>
-        <div class="sm:col-span-3">
-          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
-            Buat Batch Produksi
-          </button>
-        </div>
-      </form>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        ${queue.length === 0 ? `<div class="col-span-full bg-white rounded-2xl border border-zinc-200 p-8 text-center text-sm text-zinc-400">Belum ada antrean pesanan lunas.</div>` : queue.map((o) => `
+          <div class="bg-white rounded-2xl border border-zinc-200 p-4 flex flex-col gap-3">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                ${o.designs?.image_url
+                  ? `<img src="${escapeHtml(o.designs.image_url)}" class="w-14 h-14 rounded-xl object-cover border border-zinc-200" />`
+                  : `<div class="w-14 h-14 rounded-xl bg-neutral-950 text-white flex items-center justify-center text-xs font-bold">${escapeHtml(o.designs?.design_code || '-')}</div>`}
+                <div>
+                  <div class="font-extrabold text-sm text-neutral-950">${escapeHtml(o.order_number)}</div>
+                  <div class="text-xs font-semibold text-zinc-700">${escapeHtml(o.designs?.design_code || '-')} — ${escapeHtml(o.designs?.design_name || '-')}</div>
+                  <div class="text-[11px] text-zinc-500">Ukuran: <strong>${escapeHtml(o.size)}</strong> • Pembeli: ${escapeHtml(o.customers?.full_name || '-')} • ${formatDate(o.paid_at || o.order_date)}</div>
+                </div>
+              </div>
+              ${getStatusBadge(o.production_status)}
+            </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-        <div class="p-4 border-b border-slate-100"><h3 class="text-sm font-semibold text-slate-900">Daftar Batch Produksi (${batches.length})</h3></div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-xs text-left">
-            <thead class="bg-slate-50 text-slate-500">
-              <tr>
-                <th class="p-3">Batch &amp; SKU</th>
-                <th class="p-3">Vendor</th>
-                <th class="p-3 text-right">Target</th>
-                <th class="p-3 text-right">Lulus QC</th>
-                <th class="p-3 text-right">Reject</th>
-                <th class="p-3">Status</th>
-                <th class="p-3 text-right">Aksi QC</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              ${batches.map((b) => `
-                <tr>
-                  <td class="p-3 font-medium text-slate-900">${escapeHtml(b.batch_code)}<div class="text-[11px] font-normal text-slate-400">${escapeHtml(b.product_skus?.sku_code || '-')} • Due: ${formatDate(b.due_date)}</div></td>
-                  <td class="p-3 text-slate-600">${escapeHtml(b.vendor_name)}</td>
-                  <td class="p-3 text-right tabular-nums">${formatNumber(b.planned_qty)}</td>
-                  <td class="p-3 text-right tabular-nums text-emerald-700 font-semibold">${formatNumber(b.qc_passed_qty)}</td>
-                  <td class="p-3 text-right tabular-nums text-rose-600">${formatNumber(b.qc_rejected_qty)}</td>
-                  <td class="p-3">${getStatusBadge(b.qc_status)}</td>
-                  <td class="p-3 text-right">
-                    ${b.qc_status !== 'selesai' ? `
-                      <button class="btn-complete-qc px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
-                        data-id="${b.id}" data-code="${escapeHtml(b.batch_code)}" data-planned="${b.planned_qty}">
-                        Selesaikan QC
-                      </button>
-                    ` : `<span class="text-[11px] text-slate-400">Stok masuk</span>`}
-                  </td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-zinc-50 rounded-xl p-2.5">
+              <span>${o.designs?.print_file_url
+                ? `<a href="${escapeHtml(o.designs.print_file_url)}" target="_blank" rel="noopener" class="text-blue-600 font-bold hover:underline">Buka File Desain Siap Cetak →</a>`
+                : `<span class="text-zinc-400">File siap cetak belum ditautkan</span>`}
+              </span>
+              <span class="text-zinc-500">Biaya Aktual: <strong class="text-neutral-900">${formatRupiah(o.actual_production_cost)}</strong></span>
+            </div>
+
+            ${o.production_notes ? `<p class="text-[11px] text-zinc-600 italic">Catatan: ${escapeHtml(o.production_notes)}</p>` : ''}
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-zinc-100">
+              <select class="sel-prod-status px-3 py-2 rounded-xl border border-zinc-300 bg-white text-xs font-semibold" data-id="${o.id}">
+                <option value="menunggu_file" ${o.production_status === 'menunggu_file' ? 'selected' : ''}>Menunggu File</option>
+                <option value="proses" ${o.production_status === 'proses' ? 'selected' : ''}>Cetak / Jahit</option>
+                <option value="qc" ${o.production_status === 'qc' ? 'selected' : ''}>Quality Control (QC)</option>
+                <option value="selesai_produksi" ${o.production_status === 'selesai_produksi' ? 'selected' : ''}>Selesai Produksi</option>
+              </select>
+              <button type="button" class="btn-prod-cost px-3 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-xs font-semibold text-zinc-800"
+                data-id="${o.id}" data-cost="${o.actual_production_cost}" data-note="${escapeHtml(o.production_notes || '')}">
+                Catat Biaya / QC
+              </button>
+              <span class="flex items-center justify-center text-[11px] font-semibold text-zinc-500 bg-zinc-50 rounded-xl px-2">
+                Gudang: ${escapeHtml(o.fulfillment_status.replace(/_/g, ' '))}
+              </span>
+            </div>
+          </div>
+        `).join('')}
       </div>
     `;
 
-    document.getElementById('form-add-batch')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const { error } = await supabase.from('production_batches').insert({
-        batch_code: fd.get('batch_code').trim().toUpperCase(),
-        sku_id: fd.get('sku_id'),
-        vendor_name: fd.get('vendor_name').trim(),
-        planned_qty: Number(fd.get('planned_qty')),
-        unit_production_cost: Number(fd.get('unit_production_cost') || 0),
-        due_date: fd.get('due_date') || null,
-        qc_status: 'proses',
+    document.querySelectorAll('.sel-prod-status').forEach((sel) => {
+      sel.addEventListener('change', async () => {
+        const next = sel.value;
+        const payload = { production_status: next };
+        if (next === 'selesai_produksi') payload.production_done_at = new Date().toISOString();
+        const { error } = await supabase.from('orders').update(payload).eq('id', sel.dataset.id);
+        if (error) return showToast(error.message, 'error');
+        showToast(next === 'selesai_produksi' ? 'Selesai produksi! Siap diserahterimakan ke Tim Gudang.' : 'Progres produksi diperbarui.', 'success');
+        loadProduksi(currentProfile);
       });
-      if (error) return showToast(error.message, 'error');
-      showToast('Batch produksi berhasil dibuat', 'success');
-      loadProduksi();
     });
 
-    document.querySelectorAll('.btn-complete-qc').forEach((btn) => {
+    document.querySelectorAll('.btn-prod-cost').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        const planned = Number(btn.dataset.planned);
-        const passedInput = prompt(`Masukkan jumlah unit LOLOS QC untuk ${btn.dataset.code} (maks ${planned}):`, String(planned));
-        if (passedInput === null) return;
-        const passed = Number(passedInput);
-        if (Number.isNaN(passed) || passed < 0 || passed > planned) {
-          return showToast('Jumlah QC lulus tidak valid', 'error');
-        }
-        const rejected = planned - passed;
-
+        const costIn = prompt('Biaya produksi aktual (Rp):', btn.dataset.cost || '0');
+        if (costIn === null) return;
+        const noteIn = prompt('Catatan QC / produksi:', btn.dataset.note || '');
+        if (noteIn === null) return;
         const { error } = await supabase
-          .from('production_batches')
-          .update({
-            qc_passed_qty: passed,
-            qc_rejected_qty: rejected,
-            qc_status: 'selesai',
-            completed_date: todayISO(),
-          })
+          .from('orders')
+          .update({ actual_production_cost: Number(costIn || 0), production_notes: noteIn.trim() || null })
           .eq('id', btn.dataset.id);
-
         if (error) return showToast(error.message, 'error');
-        showToast(`QC selesai! +${passed} unit otomatis masuk ke stok SKU`, 'success');
-        loadProduksi();
+        showToast('Biaya produksi & catatan QC tersimpan.', 'success');
+        loadProduksi(currentProfile);
       });
     });
   } catch (err) {
-    showToast(err.message || 'Gagal memuat modul produksi', 'error');
+    showToast(err.message || 'Gagal memuat halaman produksi', 'error');
   }
 }

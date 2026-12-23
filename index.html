@@ -3,118 +3,82 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SIM ZEWOTWIN — Dashboard, POS &amp; Manajemen</title>
+  <title>SIM ZEROTWIN — Satu Desain, Satu Pembeli</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
   <link rel="stylesheet" href="css/style.css" />
 </head>
-<body class="bg-slate-50 min-h-screen flex flex-col md:flex-row">
+<body class="min-h-screen flex flex-col md:flex-row">
   <!-- Sidebar Desktop -->
-  <aside class="hidden md:flex md:w-60 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-slate-200 p-4">
+  <aside class="hidden md:flex md:w-60 md:flex-col md:fixed md:inset-y-0 bg-neutral-950 text-white p-4">
     <div class="flex items-center gap-3 px-2 mb-6">
-      <div class="w-9 h-9 rounded-xl bg-slate-900 text-emerald-400 flex items-center justify-center font-bold">Z</div>
+      <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-extrabold">Z</div>
       <div>
-        <div class="font-bold text-sm text-slate-900 leading-tight">SIM ZEWOTWIN</div>
-        <div class="text-[11px] text-slate-400">SIM, Dashboard &amp; POS</div>
+        <div class="font-extrabold text-sm tracking-tight leading-tight">SIM ZEROTWIN</div>
+        <div class="text-[10px] text-zinc-400">Satu Desain, Satu Pembeli</div>
       </div>
     </div>
 
-    <nav class="flex-1 space-y-1 text-sm font-medium text-slate-600 overflow-y-auto no-scrollbar">
-      <button data-tab="dashboard" class="nav-item non-kasir active w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition hover:bg-slate-100">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/></svg>
-        Dashboard KPI
-      </button>
-      <button data-tab="pos-dashboard" class="nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition hover:bg-slate-100">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6M7 16h4"/></svg>
-        Dashboard POS
-      </button>
-      <button data-tab="pos" class="nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition hover:bg-slate-100">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-        POS / Kasir
-      </button>
-      <button data-tab="produk" class="nav-item non-kasir w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition hover:bg-slate-100">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.59 13.41 11 3H4v7l9.59 9.59a2 2 0 0 0 2.82 0l4.18-4.18a2 2 0 0 0 0-2.82z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
-        Produk &amp; SKU
-      </button>
-      <button data-tab="stok" class="nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition hover:bg-slate-100">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-        Persediaan
-      </button>
-      <button data-tab="crm" class="nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition hover:bg-slate-100">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        Pelanggan / CRM
-      </button>
-      <button data-tab="produksi" class="nav-item non-kasir w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition hover:bg-slate-100">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        Produksi &amp; QC
-      </button>
-      <button data-tab="pengiriman" class="nav-item non-kasir w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition hover:bg-slate-100">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-        Pengiriman
-      </button>
-      <button data-tab="keuangan" class="nav-item non-kasir w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition hover:bg-slate-100">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-        Keuangan &amp; Trafik
-      </button>
-      <button data-tab="pengguna" class="nav-item owner-only hidden w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition hover:bg-slate-100">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
-        Pengguna
-      </button>
+    <nav class="flex-1 space-y-1 text-sm font-medium text-zinc-300 overflow-y-auto no-scrollbar">
+      <button data-tab="dashboard" class="nav-item hidden w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition hover:bg-white/10">Dashboard</button>
+      <button data-tab="desainer" class="nav-item hidden w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition hover:bg-white/10">Halaman Desainer</button>
+      <button data-tab="desain" class="nav-item hidden w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition hover:bg-white/10">Kode Desain &amp; Harga</button>
+      <button data-tab="pelanggan" class="nav-item hidden w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition hover:bg-white/10">Data Pelanggan</button>
+      <button data-tab="pesanan" class="nav-item hidden w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition hover:bg-white/10">Pesanan &amp; Bayar</button>
+      <button data-tab="produksi" class="nav-item hidden w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition hover:bg-white/10">Tim Produksi</button>
+      <button data-tab="gudang" class="nav-item hidden w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition hover:bg-white/10">Tim Gudang</button>
+      <button data-tab="keuangan" class="nav-item hidden w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition hover:bg-white/10">Keuangan</button>
+      <button data-tab="pengguna" class="nav-item hidden w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition hover:bg-white/10">Pengguna</button>
     </nav>
 
-    <div class="pt-4 border-t border-slate-100">
-      <div class="px-2 mb-3">
-        <div id="user-display-name" class="text-xs font-semibold text-slate-900 truncate">-</div>
-        <div id="user-display-role" class="text-[10px] font-medium text-emerald-700 tracking-wide">STAFF</div>
+    <div class="pt-4 border-t border-white/10 space-y-2">
+      <a href="katalog.html" target="_blank" class="block text-center py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white">
+        Lihat Katalog Publik →
+      </a>
+      <div class="px-2 pt-1">
+        <div id="user-display-name" class="text-xs font-bold text-white truncate">-</div>
+        <div id="user-display-role" class="text-[10px] font-bold text-blue-400 tracking-wider">-</div>
       </div>
-      <button id="btn-logout" class="w-full py-2 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700">
+      <button id="btn-logout" class="w-full py-2 px-3 rounded-xl border border-white/15 hover:bg-white/10 text-xs font-semibold text-zinc-200">
         Keluar
       </button>
     </div>
   </aside>
 
   <!-- Header & Navigasi Mobile -->
-  <header class="md:hidden sticky top-0 z-30 bg-white border-b border-slate-200">
+  <header class="md:hidden sticky top-0 z-30 bg-neutral-950 text-white">
     <div class="flex items-center justify-between px-4 py-3">
       <div class="flex items-center gap-2">
-        <div class="w-8 h-8 rounded-lg bg-slate-900 text-emerald-400 flex items-center justify-center font-bold text-sm">Z</div>
+        <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-extrabold text-sm">Z</div>
         <div>
-          <span class="font-bold text-sm text-slate-900 block leading-tight">SIM ZEWOTWIN</span>
-          <span id="user-display-role-mobile" class="text-[10px] font-medium text-emerald-700">STAFF</span>
+          <span class="font-extrabold text-sm block leading-tight">SIM ZEROTWIN</span>
+          <span id="user-display-role-mobile" class="text-[10px] font-bold text-blue-400">-</span>
         </div>
       </div>
-      <button id="btn-logout-mobile" type="button" class="text-xs font-medium text-rose-700 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100">
-        Keluar
-      </button>
+      <button id="btn-logout-mobile" type="button" class="text-xs font-semibold text-rose-300 px-3 py-1.5 rounded-lg bg-white/10">Keluar</button>
     </div>
-    <nav class="flex gap-1.5 overflow-x-auto no-scrollbar px-3 pb-2.5 text-xs font-medium text-slate-600">
-      <button data-tab="dashboard" class="nav-item non-kasir active shrink-0 px-3 py-1.5 rounded-lg">Dashboard</button>
-      <button data-tab="pos-dashboard" class="nav-item shrink-0 px-3 py-1.5 rounded-lg">Dash POS</button>
-      <button data-tab="pos" class="nav-item shrink-0 px-3 py-1.5 rounded-lg">Kasir POS</button>
-      <button data-tab="produk" class="nav-item non-kasir shrink-0 px-3 py-1.5 rounded-lg">Produk</button>
-      <button data-tab="stok" class="nav-item shrink-0 px-3 py-1.5 rounded-lg">Stok</button>
-      <button data-tab="crm" class="nav-item shrink-0 px-3 py-1.5 rounded-lg">CRM</button>
-      <button data-tab="produksi" class="nav-item non-kasir shrink-0 px-3 py-1.5 rounded-lg">Produksi</button>
-      <button data-tab="pengiriman" class="nav-item non-kasir shrink-0 px-3 py-1.5 rounded-lg">Kirim</button>
-      <button data-tab="keuangan" class="nav-item non-kasir shrink-0 px-3 py-1.5 rounded-lg">Keuangan</button>
-      <button data-tab="pengguna" class="nav-item owner-only hidden shrink-0 px-3 py-1.5 rounded-lg">Pengguna</button>
+    <nav class="flex gap-1.5 overflow-x-auto no-scrollbar px-3 pb-2.5 text-xs font-semibold text-zinc-300">
+      <button data-tab="dashboard" class="nav-item hidden shrink-0 px-3 py-1.5 rounded-lg">Dashboard</button>
+      <button data-tab="desainer" class="nav-item hidden shrink-0 px-3 py-1.5 rounded-lg">Desainer</button>
+      <button data-tab="desain" class="nav-item hidden shrink-0 px-3 py-1.5 rounded-lg">Desain</button>
+      <button data-tab="pelanggan" class="nav-item hidden shrink-0 px-3 py-1.5 rounded-lg">Pelanggan</button>
+      <button data-tab="pesanan" class="nav-item hidden shrink-0 px-3 py-1.5 rounded-lg">Pesanan</button>
+      <button data-tab="produksi" class="nav-item hidden shrink-0 px-3 py-1.5 rounded-lg">Produksi</button>
+      <button data-tab="gudang" class="nav-item hidden shrink-0 px-3 py-1.5 rounded-lg">Gudang</button>
+      <button data-tab="keuangan" class="nav-item hidden shrink-0 px-3 py-1.5 rounded-lg">Keuangan</button>
+      <button data-tab="pengguna" class="nav-item hidden shrink-0 px-3 py-1.5 rounded-lg">Pengguna</button>
     </nav>
   </header>
 
   <!-- Konten Utama -->
   <main class="flex-1 md:ml-60 p-4 sm:p-6 max-w-7xl w-full">
-    <div id="config-banner" class="hidden mb-5 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed">
-      <strong>Langkah Aktivasi:</strong> Buka <code class="bg-amber-100 px-1 rounded">js/supabase-config.js</code> lalu isi <code class="bg-amber-100 px-1 rounded">SUPABASE_URL</code> dan <code class="bg-amber-100 px-1 rounded">SUPABASE_ANON_KEY</code> dari proyek Supabase Anda.
-    </div>
-
-    <section id="section-dashboard" class="view-section active"></section>
-    <section id="section-pos-dashboard" class="view-section"></section>
-    <section id="section-pos" class="view-section"></section>
-    <section id="section-produk" class="view-section"></section>
-    <section id="section-stok" class="view-section"></section>
-    <section id="section-crm" class="view-section"></section>
+    <section id="section-dashboard" class="view-section"></section>
+    <section id="section-desainer" class="view-section"></section>
+    <section id="section-desain" class="view-section"></section>
+    <section id="section-pelanggan" class="view-section"></section>
+    <section id="section-pesanan" class="view-section"></section>
     <section id="section-produksi" class="view-section"></section>
-    <section id="section-pengiriman" class="view-section"></section>
+    <section id="section-gudang" class="view-section"></section>
     <section id="section-keuangan" class="view-section"></section>
     <section id="section-pengguna" class="view-section"></section>
   </main>
