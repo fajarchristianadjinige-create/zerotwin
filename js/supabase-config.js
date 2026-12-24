@@ -1,7 +1,7 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
-export const SUPABASE_URL = 'https://mtmnnzrvzqqyzebdctvz.supabase.co';
-export const SUPABASE_ANON_KEY = 'sb_publishable_XbuT5odzgus6uPR8tjHQUQ_RZ9hMY5J';
+export const SUPABASE_URL = 'https://kugqnyrbmqafntoqcnuk.supabase.co';
+export const SUPABASE_ANON_KEY = 'sb_publishable_P1x8lPOYA6nk9ASIsVhQ5A_MTE4b1U9';
 export const STORAGE_BUCKET = 'product-images';
 export const DEFAULT_WHATSAPP_NUMBER = '62895339584699';
 
