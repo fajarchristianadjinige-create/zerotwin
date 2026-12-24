@@ -3,6 +3,7 @@ import { loadDashboard } from './dashboard.js';
 import { loadDesainer } from './modules/desainer.js';
 import { loadDesainAdmin } from './modules/desain-admin.js';
 import { loadPelanggan } from './modules/pelanggan.js';
+import { loadCRM } from './modules/crm.js';
 import { loadPesanan } from './modules/pesanan.js';
 import { loadProduksi } from './modules/produksi.js';
 import { loadGudang } from './modules/gudang.js';
@@ -16,6 +17,7 @@ const routeLoaders = {
   desainer: () => loadDesainer(currentProfile),
   desain: () => loadDesainAdmin(),
   pelanggan: () => loadPelanggan(),
+  crm: () => loadCRM(currentProfile),
   pesanan: () => loadPesanan(currentProfile),
   produksi: () => loadProduksi(currentProfile),
   gudang: () => loadGudang(currentProfile),
@@ -24,8 +26,8 @@ const routeLoaders = {
 };
 
 const ROLE_MENUS = {
-  owner: ['dashboard', 'desain', 'pelanggan', 'pesanan', 'produksi', 'gudang', 'keuangan', 'pengguna'],
-  admin: ['dashboard', 'desain', 'pelanggan', 'pesanan', 'keuangan'],
+  owner: ['dashboard', 'desain', 'crm', 'pelanggan', 'pesanan', 'produksi', 'gudang', 'keuangan', 'pengguna'],
+  admin: ['dashboard', 'desain', 'crm', 'pelanggan', 'pesanan', 'keuangan'],
   desainer: ['desainer'],
   produksi: ['produksi'],
   gudang: ['gudang'],

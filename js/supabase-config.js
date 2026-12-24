@@ -7,7 +7,7 @@ export const SUPABASE_URL = 'https://hqpkhxwlasnczdyctpcb.supabase.co';
 export const SUPABASE_ANON_KEY = 'sb_publishable_qnawGdqkUb2-voLRnYrZHw_yhynlob8';
 export const STORAGE_BUCKET = 'product-images';
 
-// Ganti dengan nomor WhatsApp Business Anda (awali dengan 62, tanpa tanda + atau spasi)
+// Nomor WhatsApp Admin ZEROTWIN untuk konfirmasi pesanan & pembayaran
 export const WHATSAPP_NUMBER = '62895339584699';
 
 export const isConfigured =
