@@ -1,5 +1,5 @@
 import { supabase } from '../supabase-config.js';
-import { formatDate, formatRupiah, todayISO, escapeHtml, showToast, getStatusBadge, exportToCsv } from '../utils.js';
+import { formatDate, formatRupiah, todayISO, escapeHtml, showToast, getStatusBadge, exportToCsv, openEditModal } from '../utils.js';
 
 export async function renderKeuangan(container, { role, userId }) {
   const isOwner = role === 'owner';
@@ -92,7 +92,7 @@ export async function renderKeuangan(container, { role, userId }) {
                 <th class="px-4 py-2.5">Kategori</th>
                 <th class="px-4 py-2.5">Keterangan</th>
                 <th class="px-4 py-2.5 text-right">Nominal</th>
-                ${isOwner ? '<th class="px-4 py-2.5 text-right">Aksi</th>' : ''}
+                <th class="px-4 py-2.5 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -103,7 +103,7 @@ export async function renderKeuangan(container, { role, userId }) {
                   <td class="px-4 py-2.5 capitalize">${escapeHtml(f.category)}</td>
                   <td class="px-4 py-2.5">${escapeHtml(f.description)}</td>
                   <td class="px-4 py-2.5 text-right font-bold tabular-nums ${f.entry_type === 'pemasukan' ? 'text-emerald-700' : 'text-rose-600'}">${formatRupiah(f.amount)}</td>
-                  ${isOwner ? `<td class="px-4 py-2.5 text-right"><button data-del-fin="${f.id}" class="text-rose-600 hover:underline font-semibold">Hapus</button></td>` : ''}
+                  <td class="px-4 py-2.5 text-right whitespace-nowrap space-x-2"><button data-edit-fin="${f.id}" class="text-blue-600 hover:underline font-semibold">Edit</button>${isOwner ? `<button data-del-fin="${f.id}" class="text-rose-600 hover:underline font-semibold">Hapus</button>` : ''}</td>
                 </tr>
               `).join('') || '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">Belum ada catatan keuangan.</td></tr>'}
             </tbody>
@@ -176,6 +176,40 @@ export async function renderKeuangan(container, { role, userId }) {
       finList.map((f) => [f.entry_date, f.entry_type, f.category, f.description, f.amount])
     );
   });
+
+  container.querySelectorAll('[data-edit-fin]').forEach((btn) => btn.addEventListener('click', () => {
+    const f = finList.find((x) => x.id === btn.dataset.editFin);
+    if (!f) return;
+    openEditModal({
+      title: 'Edit Catatan Keuangan',
+      fields: [
+        { name: 'entry_date', label: 'Tanggal', type: 'date', value: f.entry_date, required: true },
+        { name: 'entry_type', label: 'Jenis', type: 'select', value: f.entry_type, options: [{ value: 'pengeluaran', label: 'Pengeluaran' }, { value: 'pemasukan', label: 'Pemasukan' }] },
+        { name: 'category', label: 'Kategori', type: 'select', value: f.category, options: [
+          { value: 'promosi', label: 'Promosi / Iklan' },
+          { value: 'produksi', label: 'Produksi' },
+          { value: 'operasional', label: 'Operasional' },
+          { value: 'pengiriman', label: 'Pengiriman' },
+          { value: 'penjualan', label: 'Penjualan' },
+          { value: 'lainnya', label: 'Lainnya' },
+        ] },
+        { name: 'amount', label: 'Nominal (Rp)', type: 'number', min: 0, value: f.amount, required: true },
+        { name: 'description', label: 'Keterangan', type: 'textarea', value: f.description || '', required: true, full: true },
+      ],
+      onSubmit: async (fd) => {
+        const { error } = await supabase.from('finance_entries').update({
+          entry_date: fd.get('entry_date'),
+          entry_type: fd.get('entry_type'),
+          category: fd.get('category'),
+          amount: Number(fd.get('amount') || 0),
+          description: fd.get('description').trim(),
+        }).eq('id', f.id);
+        if (error) { showToast('Gagal memperbarui catatan: ' + error.message, 'error'); return false; }
+        showToast('Catatan keuangan diperbarui.', 'success');
+        renderKeuangan(container, { role, userId });
+      },
+    });
+  }));
 
   if (isOwner) {
     container.querySelectorAll('[data-del-fin]').forEach((btn) => btn.addEventListener('click', async () => {

@@ -1,5 +1,5 @@
 import { supabase, STORAGE_BUCKET } from '../supabase-config.js';
-import { formatRupiah, escapeHtml, showToast } from '../utils.js';
+import { formatRupiah, escapeHtml, showToast, openEditModal } from '../utils.js';
 
 export async function renderProduk(container, { role }) {
   const isOwner = role === 'owner';
@@ -73,7 +73,7 @@ export async function renderProduk(container, { role }) {
               <th class="px-4 py-2.5">Nama Desain</th>
               <th class="px-4 py-2.5">Kategori</th>
               <th class="px-4 py-2.5">Deskripsi</th>
-              ${isOwner ? '<th class="px-4 py-2.5 text-right">Aksi</th>' : ''}
+              <th class="px-4 py-2.5 text-right">Aksi</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
@@ -83,7 +83,7 @@ export async function renderProduk(container, { role }) {
                 <td class="px-4 py-2.5 font-bold text-slate-900">${escapeHtml(p.design_name)}</td>
                 <td class="px-4 py-2.5">${escapeHtml(p.category)}</td>
                 <td class="px-4 py-2.5 text-slate-500">${escapeHtml(p.description || '-')}</td>
-                ${isOwner ? `<td class="px-4 py-2.5 text-right"><button data-del-prod="${p.id}" class="text-rose-600 hover:underline font-semibold">Hapus</button></td>` : ''}
+                <td class="px-4 py-2.5 text-right whitespace-nowrap space-x-2"><button data-edit-prod="${p.id}" class="text-blue-600 hover:underline font-semibold">Edit</button>${isOwner ? `<button data-del-prod="${p.id}" class="text-rose-600 hover:underline font-semibold">Hapus</button>` : ''}</td>
               </tr>
             `).join('') || '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Belum ada produk.</td></tr>'}
           </tbody>
@@ -107,7 +107,7 @@ export async function renderProduk(container, { role }) {
               <th class="px-4 py-2.5">Harga Jual</th>
               <th class="px-4 py-2.5">HPP</th>
               <th class="px-4 py-2.5">Stok</th>
-              ${isOwner ? '<th class="px-4 py-2.5 text-right">Aksi</th>' : ''}
+              <th class="px-4 py-2.5 text-right">Aksi</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
@@ -122,7 +122,7 @@ export async function renderProduk(container, { role }) {
                 <td class="px-4 py-2.5 tabular-nums">${formatRupiah(s.selling_price)}</td>
                 <td class="px-4 py-2.5 tabular-nums text-slate-500">${formatRupiah(s.variable_cost)}</td>
                 <td class="px-4 py-2.5 font-bold ${Number(s.stock_qty) <= Number(s.min_stock_alert) ? 'text-rose-600' : 'text-emerald-700'}">${s.stock_qty}</td>
-                ${isOwner ? `<td class="px-4 py-2.5 text-right"><button data-del-sku="${s.id}" class="text-rose-600 hover:underline font-semibold">Hapus</button></td>` : ''}
+                <td class="px-4 py-2.5 text-right whitespace-nowrap space-x-2"><button data-edit-sku="${s.id}" class="text-blue-600 hover:underline font-semibold">Edit</button>${isOwner ? `<button data-del-sku="${s.id}" class="text-rose-600 hover:underline font-semibold">Hapus</button>` : ''}</td>
               </tr>
             `).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Belum ada SKU.</td></tr>'}
           </tbody>
@@ -173,6 +173,73 @@ export async function renderProduk(container, { role }) {
     showToast('SKU berhasil ditambahkan.', 'success');
     renderProduk(container, { role });
   });
+
+  container.querySelectorAll('[data-edit-prod]').forEach((btn) => btn.addEventListener('click', () => {
+    const prod = prodList.find((x) => x.id === btn.dataset.editProd);
+    if (!prod) return;
+    openEditModal({
+      title: `Edit Produk — ${prod.product_code}`,
+      fields: [
+        { name: 'product_code', label: 'Kode Produk', value: prod.product_code, required: true },
+        { name: 'design_name', label: 'Nama Desain', value: prod.design_name, required: true },
+        { name: 'category', label: 'Kategori', type: 'select', value: prod.category, options: ['Atasan', 'Kaos', 'Hoodie', 'Jaket', 'Kemeja', 'Celana', 'Aksesoris'] },
+        { name: 'description', label: 'Deskripsi', type: 'textarea', value: prod.description || '', full: true },
+      ],
+      onSubmit: async (fd) => {
+        const { error } = await supabase.from('products').update({
+          product_code: fd.get('product_code').trim().toUpperCase(),
+          design_name: fd.get('design_name').trim(),
+          category: fd.get('category'),
+          description: fd.get('description').trim() || null,
+        }).eq('id', prod.id);
+        if (error) { showToast('Gagal menyimpan perubahan: ' + error.message, 'error'); return false; }
+        showToast('Data produk diperbarui.', 'success');
+        renderProduk(container, { role });
+      },
+    });
+  }));
+
+  container.querySelectorAll('[data-edit-sku]').forEach((btn) => btn.addEventListener('click', () => {
+    const sku = skuList.find((x) => x.id === btn.dataset.editSku);
+    if (!sku) return;
+    openEditModal({
+      title: `Edit SKU — ${sku.sku_code}`,
+      fields: [
+        { name: 'sku_code', label: 'Kode SKU', value: sku.sku_code, required: true },
+        { name: 'color', label: 'Warna', value: sku.color, required: true },
+        { name: 'size', label: 'Ukuran', value: sku.size, required: true },
+        { name: 'stock_qty', label: 'Stok Saat Ini', type: 'number', min: 0, value: sku.stock_qty, required: true },
+        { name: 'selling_price', label: 'Harga Jual (Rp)', type: 'number', min: 0, value: sku.selling_price, required: true },
+        { name: 'variable_cost', label: 'Biaya Variabel / HPP (Rp)', type: 'number', min: 0, value: sku.variable_cost, required: true },
+        { name: 'min_stock_alert', label: 'Batas Stok Minimum', type: 'number', min: 0, value: sku.min_stock_alert, required: true },
+        { name: 'image_file', label: 'Ganti Foto Produk (opsional)', type: 'file', accept: 'image/*' },
+      ],
+      onSubmit: async (fd) => {
+        let imageUrl = sku.image_url || null;
+        const file = fd.get('image_file');
+        if (file && file.size > 0) {
+          const ext = file.name.split('.').pop();
+          const path = `skus/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+          const { error: upErr } = await supabase.storage.from(STORAGE_BUCKET).upload(path, file, { upsert: true });
+          if (upErr) { showToast('Upload foto gagal: ' + upErr.message, 'error'); return false; }
+          imageUrl = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+        }
+        const { error } = await supabase.from('product_skus').update({
+          sku_code: fd.get('sku_code').trim().toUpperCase(),
+          color: fd.get('color').trim(),
+          size: fd.get('size').trim().toUpperCase(),
+          stock_qty: Number(fd.get('stock_qty') || 0),
+          selling_price: Number(fd.get('selling_price') || 0),
+          variable_cost: Number(fd.get('variable_cost') || 0),
+          min_stock_alert: Number(fd.get('min_stock_alert') || 5),
+          image_url: imageUrl,
+        }).eq('id', sku.id);
+        if (error) { showToast('Gagal menyimpan perubahan SKU: ' + error.message, 'error'); return false; }
+        showToast('Data SKU diperbarui.', 'success');
+        renderProduk(container, { role });
+      },
+    });
+  }));
 
   if (isOwner) {
     container.querySelectorAll('[data-del-prod]').forEach((btn) => btn.addEventListener('click', async () => {

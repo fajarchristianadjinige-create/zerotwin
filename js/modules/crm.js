@@ -1,6 +1,6 @@
 import { supabase } from '../supabase-config.js';
 import { getAppSettings, renderWaTemplate } from '../settings-loader.js';
-import { formatDate, normalizeWaPhone, escapeHtml, showToast } from '../utils.js';
+import { formatDate, normalizeWaPhone, escapeHtml, showToast, openEditModal } from '../utils.js';
 
 export async function renderCRM(container, { role, userId }) {
   const isOwner = role === 'owner';
@@ -88,7 +88,7 @@ export async function renderCRM(container, { role, userId }) {
               <th class="px-4 py-2.5">Preferensi</th>
               <th class="px-4 py-2.5">Segmen</th>
               <th class="px-4 py-2.5">Kirim Template WA</th>
-              ${isOwner ? '<th class="px-4 py-2.5 text-right">Aksi</th>' : ''}
+              <th class="px-4 py-2.5 text-right">Aksi</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
@@ -116,7 +116,7 @@ export async function renderCRM(container, { role, userId }) {
                       <a href="${linkTagih}" target="_blank" rel="noopener" class="inline-block px-2 py-1 rounded-lg bg-amber-50 text-amber-700 font-semibold hover:bg-amber-100">Tagih</a>
                     ` : '-'}
                   </td>
-                  ${isOwner ? `<td class="px-4 py-2.5 text-right"><button data-del-cust="${c.id}" class="text-rose-600 hover:underline font-semibold">Hapus</button></td>` : ''}
+                  <td class="px-4 py-2.5 text-right whitespace-nowrap space-x-2"><button data-edit-cust="${c.id}" class="text-blue-600 hover:underline font-semibold">Edit</button>${isOwner ? `<button data-del-cust="${c.id}" class="text-rose-600 hover:underline font-semibold">Hapus</button>` : ''}</td>
                 </tr>
               `;
             }).join('') || '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">Belum ada pelanggan.</td></tr>'}
@@ -190,6 +190,35 @@ export async function renderCRM(container, { role, userId }) {
     const { error } = await supabase.from('customers').update({ segment: sel.value }).eq('id', sel.dataset.segId);
     if (error) return showToast('Gagal mengubah segmen: ' + error.message, 'error');
     showToast('Segmen pelanggan diperbarui.', 'success');
+  }));
+
+  container.querySelectorAll('[data-edit-cust]').forEach((btn) => btn.addEventListener('click', () => {
+    const c = custList.find((x) => x.id === btn.dataset.editCust);
+    if (!c) return;
+    openEditModal({
+      title: `Edit Pelanggan — ${c.full_name}`,
+      fields: [
+        { name: 'full_name', label: 'Nama Lengkap', value: c.full_name, required: true },
+        { name: 'phone', label: 'No. WhatsApp', value: c.phone || '', required: true },
+        { name: 'city', label: 'Kota', value: c.city || '' },
+        { name: 'segment', label: 'Segmen', type: 'select', value: c.segment, options: [{ value: 'baru', label: 'Baru' }, { value: 'repeat', label: 'Repeat' }, { value: 'vip', label: 'VIP' }] },
+        { name: 'address', label: 'Alamat Lengkap', type: 'textarea', value: c.address || '', full: true },
+        { name: 'preferences', label: 'Preferensi (ukuran/warna/model)', value: c.preferences || '', full: true },
+      ],
+      onSubmit: async (fd) => {
+        const { error } = await supabase.from('customers').update({
+          full_name: fd.get('full_name').trim(),
+          phone: fd.get('phone').trim(),
+          city: fd.get('city').trim() || null,
+          segment: fd.get('segment'),
+          address: fd.get('address').trim() || null,
+          preferences: fd.get('preferences').trim() || null,
+        }).eq('id', c.id);
+        if (error) { showToast('Gagal memperbarui pelanggan: ' + error.message, 'error'); return false; }
+        showToast('Data pelanggan diperbarui.', 'success');
+        renderCRM(container, { role, userId });
+      },
+    });
   }));
 
   if (isOwner) {
