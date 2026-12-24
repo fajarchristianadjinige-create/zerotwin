@@ -1,19 +1,15 @@
-# SIM ZEROTWIN — “Satu Desain, Satu Pembeli”
+# SIM ZEROTWIN — Berbasis Tabel 4.4 & 4.5
 
-Aplikasi web manajemen eksklusif **ZEROTWIN** lengkap dengan **katalog publik (`katalog.html`)**, alur penguncian desain otomatis (`Available` → `Reserved` → `Sold`), serta **5 peran akun** khusus (**Owner**, **Admin**, **Desainer**, **Produksi**, dan **Gudang**).
+Sistem Informasi Manajemen berbasis stok & SKU (tanpa *one design one buyer*), lengkap dengan:
+- **Dashboard Manajer 3 Lapis (4.5)** dengan indikator lampu lalu lintas (**Hijau / Kuning / Merah**) dan panel rekomendasi aksi.
+- **6 Modul SIM (4.4):** Produk & SKU, Persediaan, Pelanggan/CRM, Produksi & QC, Keuangan & Trafik, serta Pengiriman & Komplain.
+- **4 Peran Akun (tanpa daftar publik):** `owner`, `admin`, `produksi`, `gudang`.
+- **Hak Penuh Owner:** Tambah & hapus transaksi, produk/SKU, batch produksi, pelanggan, mutasi stok, catatan keuangan, dan log CRM.
+- **Halaman Pengaturan Website (Owner):** Upload logo website, ubah nama brand, nomor WhatsApp Admin, dan semua template pesan WhatsApp.
+- **Katalog Publik (`katalog.html`):** Marketplace berbasis stok SKU + keranjang + checkout QRIS/Transfer otomatis masuk ke Pesanan & redirect ke WhatsApp Admin.
 
-## File Penting
-- `katalog.html` — Halaman katalog publik (hanya menampilkan desain `Available` yang sudah diberi harga jual + tombol pesan WhatsApp).
-- `login.html` — Halaman masuk (tanpa daftar publik; semua akun didaftarkan oleh **Owner**).
-- `index.html` — Aplikasi internal SIM ZEROTWIN sesuai peran akun.
-- `js/supabase-config.js` — Sudah terisi URL & Publishable Key Supabase Anda. **Ganti `WHATSAPP_NUMBER`** dengan nomor WhatsApp Business Anda (format `62812...`).
-
-## Langkah Deploy
-1. Jalankan `zerotwin_schema_supabase.sql` di **Supabase Dashboard → SQL Editor → Run**.
-2. Buat akun pertama (Owner) di **Supabase Dashboard → Authentication → Users → Add User** (centang *Auto Confirm User*).
-3. Jadikan akun tersebut `owner` di SQL Editor:
-   ```sql
-   UPDATE public.profiles SET role = 'owner' WHERE email = 'email-anda@domain.com';
-   ```
-4. Push folder `zerotwin-web/` ke GitHub dari Acode/Termux, lalu deploy di Vercel (Framework Preset: **Other**).
-5. Masuk sebagai **Owner** → buka menu **Pengguna** untuk mendaftarkan akun `admin`, `desainer`, `produksi`, dan `gudang`.
+## Cara Deploy
+1. Jalankan `zerotwin_sim_44_45_supabase.sql` di Supabase **SQL Editor → Run**.
+2. Buat akun pertama di Supabase **Authentication → Users → Add User** (*Auto Confirm User*).
+3. Jadikan `owner`: `UPDATE public.profiles SET role = 'owner' WHERE email = 'email-anda@domain.com';`
+4. Push folder `zerotwin-sim-web/` ke GitHub dari Acode/Termux, lalu deploy di Vercel (Framework Preset: **Other**).

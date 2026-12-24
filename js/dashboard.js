@@ -1,174 +1,255 @@
 import { supabase } from './supabase-config.js';
-import { formatRupiah, formatNumber, escapeHtml, showToast, exportToCsv } from './utils.js';
+import { formatRupiah, formatNumber, formatPercent, escapeHtml } from './utils.js';
 
-let topChart = null;
-let profitChart = null;
+let charts = [];
 
-export async function loadDashboard() {
-  const container = document.getElementById('section-dashboard');
-  if (!supabase) return;
+function destroyCharts() {
+  charts.forEach((c) => c.destroy());
+  charts = [];
+}
 
-  try {
-    const [kpiRes, topRes, profRes, ordRes] = await Promise.all([
-      supabase.from('v_zerotwin_kpi').select('*').maybeSingle(),
-      supabase.from('v_zerotwin_top_types').select('*'),
-      supabase.from('v_zerotwin_profit_trend').select('*'),
-      supabase.from('orders').select('order_number, order_date, size, channel, selling_price, actual_production_cost, payment_status, payment_method, production_status, fulfillment_status, courier, tracking_number, designs(design_code, design_name, design_type), customers(full_name)').order('order_date', { ascending: false }),
-    ]);
+function trafficColor(level) {
+  if (level === 'green') return { badge: 'bg-emerald-100 text-emerald-800', dot: 'bg-emerald-500', label: 'Sehat', border: 'border-emerald-200' };
+  if (level === 'yellow') return { badge: 'bg-amber-100 text-amber-800', dot: 'bg-amber-500', label: 'Pantau', border: 'border-amber-200' };
+  return { badge: 'bg-rose-100 text-rose-800', dot: 'bg-rose-500', label: 'Butuh Tindakan', border: 'border-rose-200' };
+}
 
-    if (kpiRes.error) throw kpiRes.error;
-    if (topRes.error) throw topRes.error;
-    if (profRes.error) throw profRes.error;
+function evalLevels(kpi) {
+  const sellThrough = Number(kpi.sell_through_pct || 0);
+  const marginPct = Number(kpi.margin_pct || 0);
+  const conv = Number(kpi.conversion_rate_pct || 0);
+  const cac = Number(kpi.cac_amount || 0);
+  const avgMarginUnit = Number(kpi.avg_margin_per_unit || 0);
+  const retur = Number(kpi.return_complaint_rate_pct || 0);
+  const repeat = Number(kpi.repeat_purchase_rate_pct || 0);
 
-    const kpi = kpiRes.data || {};
-    const topTypes = topRes.data || [];
-    const profitTrend = profRes.data || [];
-    const orders = ordRes.data || [];
+  return {
+    sellThrough: sellThrough >= 60 ? 'green' : sellThrough >= 30 ? 'yellow' : 'red',
+    margin: marginPct >= 40 ? 'green' : marginPct >= 25 ? 'yellow' : 'red',
+    conv: conv >= 3 ? 'green' : conv >= 1 ? 'yellow' : 'red',
+    cac: avgMarginUnit <= 0 ? 'yellow' : cac < avgMarginUnit * 0.5 ? 'green' : cac < avgMarginUnit ? 'yellow' : 'red',
+    retur: retur <= 3 ? 'green' : retur <= 6 ? 'yellow' : 'red',
+    repeat: repeat >= 25 ? 'green' : repeat >= 10 ? 'yellow' : 'red',
+  };
+}
 
-    const availCount = Number(kpi.designs_live_catalog || 0);
-    const waitingPrice = Number(kpi.designs_waiting_price || 0);
-    const lowMatCount = Number(kpi.low_stock_materials || 0);
-    const bestType = topTypes[0]?.design_type || '-';
+export async function renderDashboard(container) {
+  destroyCharts();
+  container.innerHTML = `<div class="py-12 text-center text-sm text-slate-500">Memuat Dashboard Tabel 4.5...</div>`;
 
-    container.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <div>
-          <p class="text-[11px] font-bold uppercase tracking-widest text-blue-600">Dashboard dan Keputusan Bisnis</p>
-          <h2 class="text-2xl font-extrabold text-neutral-950">Data jadi keputusan</h2>
-        </div>
-        <div class="flex gap-2">
-          <button id="btn-export-csv" class="px-3.5 py-2 rounded-xl bg-neutral-950 hover:bg-blue-600 text-white text-xs font-semibold transition">
-            Export CSV (Sheets)
-          </button>
-          <button id="btn-refresh-dash" class="px-3.5 py-2 rounded-xl bg-white border border-zinc-200 hover:bg-zinc-50 text-xs font-semibold text-zinc-700">
-            Muat Ulang
-          </button>
-        </div>
-      </div>
+  const [{ data: kpiData }, { data: skuRows }, { data: finRows }] = await Promise.all([
+    supabase.from('v_kpi_summary').select('*').maybeSingle(),
+    supabase.from('v_kpi_sales_per_sku').select('*').order('units_sold', { ascending: false }),
+    supabase.from('finance_entries').select('entry_type, category, amount'),
+  ]);
 
-      <!-- 3 Kartu Utama (sesuai gambar 5) -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-        <div class="bg-white rounded-2xl border border-zinc-200 p-5">
-          <p class="text-xs font-medium text-zinc-500 mb-1">Total Penjualan (Lunas)</p>
-          <p class="text-2xl font-extrabold text-blue-600 tabular-nums">${formatRupiah(kpi.total_sales)}</p>
-          <p class="text-[11px] text-zinc-400 mt-1">Keuntungan bersih: <strong class="text-neutral-900">${formatRupiah(kpi.net_profit)}</strong></p>
-        </div>
-        <div class="bg-white rounded-2xl border border-zinc-200 p-5">
-          <p class="text-xs font-medium text-zinc-500 mb-1">Jumlah Pesanan</p>
-          <p class="text-2xl font-extrabold text-neutral-950 tabular-nums">${formatNumber(kpi.total_orders)}</p>
-          <p class="text-[11px] text-zinc-400 mt-1">${formatNumber(kpi.paid_orders)} lunas • ${formatNumber(kpi.repeat_buyers)} repeat buyer</p>
-        </div>
-        <div class="bg-white rounded-2xl border border-zinc-200 p-5">
-          <p class="text-xs font-medium text-zinc-500 mb-1">Desain Tersedia / Terjual</p>
-          <p class="text-2xl font-extrabold text-neutral-950 tabular-nums">${formatNumber(kpi.designs_available)} <span class="text-zinc-300 font-normal">/</span> ${formatNumber(kpi.designs_sold)}</p>
-          <p class="text-[11px] text-zinc-400 mt-1">${formatNumber(kpi.designs_reserved)} reserved • ${waitingPrice} menunggu harga</p>
-        </div>
-      </div>
+  const kpi = kpiData || {};
+  const skus = skuRows || [];
+  const levels = evalLevels(kpi);
 
-      <!-- Grafik & Panel Keputusan -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
-        <div class="bg-white rounded-2xl border border-zinc-200 p-4">
-          <h3 class="text-sm font-bold text-neutral-950 mb-3">Produk / Jenis Terlaris</h3>
-          <div class="h-56 relative"><canvas id="chart-top-types"></canvas></div>
-        </div>
-        <div class="bg-white rounded-2xl border border-zinc-200 p-4">
-          <h3 class="text-sm font-bold text-neutral-950 mb-3">Tren Keuntungan Kotor</h3>
-          <div class="h-56 relative"><canvas id="chart-profit-trend"></canvas></div>
-        </div>
-        <div class="bg-white rounded-2xl border border-zinc-200 p-5 flex flex-col justify-between gap-4">
-          <div>
-            <h3 class="text-sm font-extrabold text-neutral-950">Produk terlaris</h3>
-            <p class="text-xs text-zinc-500 mt-0.5">Jenis teratas: <strong class="text-neutral-900">${escapeHtml(bestType)}</strong> — perbanyak jenis desain serupa.</p>
-          </div>
-          <div class="border-t border-zinc-100 pt-3">
-            <h3 class="text-sm font-extrabold text-neutral-950 flex items-center gap-2">
-              Desain tersedia menipis
-              ${availCount <= 5 ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px]">${availCount} live</span>` : ''}
-            </h3>
-            <p class="text-xs text-zinc-500 mt-0.5">${availCount <= 5 ? 'Tambah desain baru ke katalog atau tetapkan harga desain yang menunggu.' : `Masih ada ${availCount} desain aktif di katalog publik.`}</p>
-          </div>
-          <div class="border-t border-zinc-100 pt-3">
-            <h3 class="text-sm font-extrabold text-neutral-950">Keuntungan &amp; Mutu</h3>
-            <p class="text-xs text-zinc-500 mt-0.5">Biaya produksi: ${formatRupiah(kpi.total_prod_cost)} • Biaya lain: ${formatRupiah(kpi.total_expenses)} • Komplain: ${formatNumber(kpi.total_complaints)}</p>
-          </div>
-          ${lowMatCount > 0 ? `
-            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
-              <strong>Peringatan Gudang:</strong> ${lowMatCount} bahan baku berada di batas minimum stok.
-            </div>
-          ` : ''}
-        </div>
-      </div>
-    `;
+  const totalUnitsSold = Number(kpi.total_units_sold || 0);
+  const topSku = skus[0];
+  const lowStockSkus = skus.filter((s) => Number(s.stock_qty) <= Number(s.min_stock_alert));
+  const slowSkus = skus.filter((s) => Number(s.units_sold) === 0 && Number(s.stock_qty) > 0);
+  const newCustomers = Math.max(0, Number(kpi.total_buying_customers || 0) - Number(kpi.repeat_customers || 0));
 
-    document.getElementById('btn-refresh-dash')?.addEventListener('click', loadDashboard);
-    document.getElementById('btn-export-csv')?.addEventListener('click', () => {
-      const rows = orders.map((o) => ({
-        no_order: o.order_number,
-        tanggal: o.order_date,
-        kode_desain: o.designs?.design_code || '',
-        nama_desain: o.designs?.design_name || '',
-        jenis_desain: o.designs?.design_type || '',
-        pelanggan: o.customers?.full_name || '',
-        ukuran: o.size,
-        channel: o.channel,
-        harga_jual: o.selling_price,
-        biaya_produksi: o.actual_production_cost,
-        keuntungan_kotor: Number(o.selling_price || 0) - Number(o.actual_production_cost || 0),
-        pembayaran: o.payment_status,
-        metode_bayar: o.payment_method,
-        status_produksi: o.production_status,
-        status_kirim: o.fulfillment_status,
-        kurir: o.courier || '',
-        resi: o.tracking_number || '',
-      }));
-      exportToCsv('zerotwin-laporan-pesanan.csv', rows);
-    });
+  const cards = [
+    {
+      title: '1. Penjualan per SKU',
+      value: `${formatNumber(totalUnitsSold)} unit`,
+      sub: topSku ? `Terlaris: ${topSku.design_name} (${topSku.color}/${topSku.size})` : 'Belum ada penjualan',
+      level: totalUnitsSold > 0 ? 'green' : 'yellow',
+      decision: 'Tentukan desain untuk produksi ulang',
+    },
+    {
+      title: '2. Sell-Through',
+      value: formatPercent(kpi.sell_through_pct),
+      sub: `Terjual ${formatNumber(totalUnitsSold)} dari ${formatNumber(totalUnitsSold + Number(kpi.total_stock_available || 0))}`,
+      level: levels.sellThrough,
+      decision: 'Nilai kecepatan penjualan koleksi',
+    },
+    {
+      title: '3. Margin Kontribusi',
+      value: formatPercent(kpi.margin_pct),
+      sub: formatRupiah(kpi.total_contribution_margin),
+      level: levels.margin,
+      decision: 'Atur harga jual & strategi promo',
+    },
+    {
+      title: '4. Rasio Konversi',
+      value: formatPercent(kpi.conversion_rate_pct),
+      sub: `${formatNumber(kpi.total_orders)} order / ${formatNumber(kpi.total_visitors)} pengunjung`,
+      level: levels.conv,
+      decision: 'Perbaiki foto, penawaran & katalog',
+    },
+    {
+      title: '5. CAC (Akuisisi)',
+      value: formatRupiah(kpi.cac_amount),
+      sub: `Avg margin/unit: ${formatRupiah(kpi.avg_margin_per_unit)}`,
+      level: levels.cac,
+      decision: 'Evaluasi efektivitas biaya iklan',
+    },
+    {
+      title: '6. Retur / Komplain',
+      value: formatPercent(kpi.return_complaint_rate_pct),
+      sub: `${formatNumber(kpi.total_returns_complaints)} dari ${formatNumber(kpi.total_orders)} order`,
+      level: levels.retur,
+      decision: 'Perbaiki standar ukuran & QC',
+    },
+    {
+      title: '7. Repeat Purchase',
+      value: formatPercent(kpi.repeat_purchase_rate_pct),
+      sub: `${formatNumber(kpi.repeat_customers)} repeat dari ${formatNumber(kpi.total_buying_customers)} pembeli`,
+      level: levels.repeat,
+      decision: 'Ukur loyalitas & kekuatan brand',
+    },
+  ];
 
-    const topCanvas = document.getElementById('chart-top-types');
-    if (topChart) topChart.destroy();
-    topChart = new Chart(topCanvas, {
-      type: 'bar',
-      data: {
-        labels: topTypes.map((t) => t.design_type),
-        datasets: [{
-          label: 'Terjual (Sold)',
-          data: topTypes.map((t) => Number(t.sold_count || 0)),
-          backgroundColor: topTypes.map((_, i) => (i === 0 ? '#1d4ed8' : '#0a0a0a')),
-          borderRadius: 6,
-        }],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
-      },
-    });
-
-    const profCanvas = document.getElementById('chart-profit-trend');
-    if (profitChart) profitChart.destroy();
-    profitChart = new Chart(profCanvas, {
-      type: 'line',
-      data: {
-        labels: profitTrend.map((p) => p.day_date),
-        datasets: [{
-          label: 'Keuntungan Kotor',
-          data: profitTrend.map((p) => Number(p.gross_profit || 0)),
-          borderColor: '#1d4ed8',
-          backgroundColor: 'rgba(29, 78, 216, 0.1)',
-          tension: 0.35,
-          fill: true,
-          pointRadius: 4,
-        }],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: { y: { beginAtZero: true } },
-      },
-    });
-  } catch (err) {
-    showToast(err.message || 'Gagal memuat dashboard', 'error');
+  // Rekomendasi Aksi Hari Ini (Lapis 3)
+  const actions = [];
+  if (lowStockSkus.length) {
+    const names = lowStockSkus.slice(0, 3).map((s) => `${s.sku_code} (sisa ${s.stock_qty})`).join(', ');
+    actions.push({ level: 'red', text: `Segera buat batch produksi ulang untuk ${lowStockSkus.length} SKU yang menipis: ${names}.` });
   }
+  if (levels.sellThrough === 'red') {
+    actions.push({ level: 'red', text: 'Sell-through di bawah 30%. Evaluasi promo bundel atau diskon terbatas untuk stok bergerak lambat.' });
+  }
+  if (slowSkus.length) {
+    actions.push({ level: 'yellow', text: `Ada ${slowSkus.length} SKU belum terjual sama sekali. Tinjau ulang foto katalog dan penawaran harga.` });
+  }
+  if (levels.margin === 'red') {
+    actions.push({ level: 'red', text: 'Margin kontribusi di bawah 25%. Negosiasi HPP vendor atau sesuaikan harga jual koleksi baru.' });
+  }
+  if (levels.conv === 'red') {
+    actions.push({ level: 'yellow', text: 'Rasio konversi di bawah 1%. Perjelas deskripsi ukuran, foto detail bahan, dan CTA WhatsApp.' });
+  }
+  if (levels.cac === 'red') {
+    actions.push({ level: 'red', text: 'Biaya akuisisi pelanggan (CAC) sudah melebihi margin rata-rata per unit. Pangkas atau optimalkan iklan.' });
+  }
+  if (levels.retur === 'red') {
+    actions.push({ level: 'red', text: 'Tingkat retur/komplain di atas 6%. Audit ulang tabel ukuran (size chart) dan perketat QC sebelum kirim.' });
+  }
+  if (levels.repeat === 'yellow' || levels.repeat === 'red') {
+    actions.push({ level: 'yellow', text: 'Follow-up pelanggan lama lewat modul Pelanggan/CRM dengan template WhatsApp Promo.' });
+  }
+  if (!actions.length) {
+    actions.push({ level: 'green', text: 'Semua 7 indikator Tabel 4.5 dalam kondisi sehat. Pertahankan kecepatan produksi dan layanan pelanggan.' });
+  }
+
+  container.innerHTML = `
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 mb-6">
+      <div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Dashboard Manajer (Tabel 4.5)</h1>
+        <p class="text-xs text-slate-500 mt-0.5">3 lapis evaluasi: KPI lampu lalu lintas, grafik perbandingan, dan rekomendasi aksi hari ini.</p>
+      </div>
+      <div class="flex items-center gap-3 text-[11px] font-semibold">
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Sehat</span>
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Pantau</span>
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Butuh Tindakan</span>
+      </div>
+    </div>
+
+    <!-- Lapis 1: 7 KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      ${cards.map((c) => {
+        const tc = trafficColor(c.level);
+        return `
+          <div class="bg-white rounded-2xl border ${tc.border} p-4 shadow-sm flex flex-col justify-between gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-xs font-bold text-slate-600">${escapeHtml(c.title)}</div>
+              <span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${tc.badge}">
+                <span class="w-1.5 h-1.5 rounded-full ${tc.dot}"></span>${tc.label}
+              </span>
+            </div>
+            <div class="text-2xl font-extrabold text-slate-900 tabular-nums">${escapeHtml(c.value)}</div>
+            <div class="text-[11px] text-slate-500 truncate">${escapeHtml(c.sub)}</div>
+            <div class="text-[10px] text-slate-400 border-t border-slate-100 pt-2">Keputusan: ${escapeHtml(c.decision)}</div>
+          </div>
+        `;
+      }).join('')}
+      <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-2">
+        <div class="text-xs font-bold text-slate-300">Ringkasan Omzet</div>
+        <div class="text-2xl font-extrabold tabular-nums">${formatRupiah(kpi.total_revenue)}</div>
+        <div class="text-[11px] text-slate-300">Biaya Produksi: ${formatRupiah(kpi.total_prod_expense)}</div>
+        <div class="text-[10px] text-slate-400 border-t border-slate-700 pt-2">Biaya Promosi: ${formatRupiah(kpi.total_promo_cost)}</div>
+      </div>
+    </div>
+
+    <!-- Lapis 2: 3 Charts -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm lg:col-span-2">
+        <h3 class="font-bold text-sm text-slate-900 mb-3">Top SKU: Unit Terjual vs Sisa Stok</h3>
+        <div class="h-64"><canvas id="chart-sku"></canvas></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <h3 class="font-bold text-sm text-slate-900 mb-3">Pembeli Baru vs Repeat</h3>
+        <div class="h-64 flex items-center justify-center"><canvas id="chart-repeat"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <h3 class="font-bold text-sm text-slate-900 mb-3">Omzet vs Produksi vs Promosi</h3>
+        <div class="h-56"><canvas id="chart-finance"></canvas></div>
+      </div>
+
+      <!-- Lapis 3: Rekomendasi Aksi Hari Ini -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm lg:col-span-2">
+        <h3 class="font-bold text-sm text-slate-900 mb-3">Rekomendasi Aksi Hari Ini</h3>
+        <ul class="space-y-2.5">
+          ${actions.map((a) => {
+            const tc = trafficColor(a.level);
+            return `
+              <li class="flex items-start gap-2.5 text-xs text-slate-700 p-3 rounded-xl border ${tc.border} bg-slate-50/50">
+                <span class="mt-0.5 w-2.5 h-2.5 rounded-full shrink-0 ${tc.dot}"></span>
+                <span class="leading-relaxed">${escapeHtml(a.text)}</span>
+              </li>
+            `;
+          }).join('')}
+        </ul>
+      </div>
+    </div>
+  `;
+
+  // Render Charts
+  const top8 = skus.slice(0, 8);
+  charts.push(new Chart(document.getElementById('chart-sku'), {
+    type: 'bar',
+    data: {
+      labels: top8.map((s) => `${s.sku_code}`),
+      datasets: [
+        { label: 'Terjual', data: top8.map((s) => Number(s.units_sold || 0)), backgroundColor: '#0f172a', borderRadius: 6 },
+        { label: 'Sisa Stok', data: top8.map((s) => Number(s.stock_qty || 0)), backgroundColor: '#94a3b8', borderRadius: 6 },
+      ],
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } },
+  }));
+
+  charts.push(new Chart(document.getElementById('chart-repeat'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Pembeli Baru', 'Repeat Customer'],
+      datasets: [{ data: [newCustomers, Number(kpi.repeat_customers || 0)], backgroundColor: ['#3b82f6', '#10b981'], borderWidth: 0 }],
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } },
+  }));
+
+  const finTotals = { omzet: Number(kpi.total_revenue || 0), produksi: Number(kpi.total_prod_expense || 0), promosi: Number(kpi.total_promo_cost || 0) };
+  (finRows || []).forEach((f) => {
+    if (f.entry_type === 'pemasukan' && f.category === 'penjualan' && finTotals.omzet === 0) finTotals.omzet += Number(f.amount || 0);
+  });
+
+  charts.push(new Chart(document.getElementById('chart-finance'), {
+    type: 'bar',
+    data: {
+      labels: ['Omzet', 'Biaya Produksi', 'Biaya Promosi'],
+      datasets: [{
+        label: 'Rupiah',
+        data: [finTotals.omzet, finTotals.produksi, finTotals.promosi],
+        backgroundColor: ['#059669', '#0f172a', '#f59e0b'],
+        borderRadius: 6,
+      }],
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
+  }));
 }

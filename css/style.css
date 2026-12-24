@@ -1,35 +1,27 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
-:root {
-  --zt-black: #0a0a0a;
-  --zt-blue: #1d4ed8;
-  --zt-blue-light: #eff6ff;
-}
-
 body {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  background-color: #f4f4f5;
-  color: #0a0a0a;
+  background-color: #f8fafc;
+  color: #0f172a;
 }
 
 .tabular-nums { font-variant-numeric: tabular-nums; }
-
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
 .nav-item.active {
-  background-color: #1d4ed8;
+  background-color: #0f172a;
   color: #ffffff;
 }
-.nav-item.active svg { color: #ffffff; }
 
 .view-section { display: none; }
 .view-section.active {
   display: block;
-  animation: ztFade 0.18s ease-out;
+  animation: fadeIn 0.18s ease-out;
 }
 
-@keyframes ztFade {
+@keyframes fadeIn {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
@@ -51,9 +43,9 @@ body {
   font-size: 0.85rem;
   font-weight: 500;
   color: #ffffff;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.25);
   transition: opacity 0.25s ease, transform 0.25s ease;
 }
-.toast-success { background-color: #1d4ed8; }
+.toast-success { background-color: #059669; }
 .toast-error { background-color: #dc2626; }
-.toast-info { background-color: #0a0a0a; }
+.toast-info { background-color: #0f172a; }

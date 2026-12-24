@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cek Pesanan — SIM ZEROTWIN</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <a href="katalog.html" class="flex items-center gap-3 min-w-0">
+        <div class="js-brand-logo w-10 h-10 rounded-xl bg-slate-900 text-white font-extrabold flex items-center justify-center shrink-0 overflow-hidden">Z</div>
+        <div class="min-w-0">
+          <div class="js-brand-name font-extrabold text-sm sm:text-base truncate">SIM ZEROTWIN</div>
+          <div class="text-[11px] text-slate-500">Cek Status Pesanan &amp; Resi</div>
+        </div>
+      </a>
+      <a href="katalog.html" class="rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold px-3.5 py-2 transition">
+        &larr; Kembali ke Katalog
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-2xl w-full mx-auto px-4 sm:px-6 py-8">
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 mb-6">
+      <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">Lacak Pesanan Anda</h1>
+      <p class="text-xs text-slate-500 mt-1">Masukkan nomor order dan nomor WhatsApp yang digunakan saat memesan.</p>
+
+      <form id="track-form" class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Order *</label>
+          <input id="inp-order-number" required placeholder="Contoh: ORD-261224-ABCD"
+            class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">No. WhatsApp *</label>
+          <input id="inp-phone" required placeholder="Contoh: 081234567890"
+            class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+        <button id="btn-track" type="submit"
+          class="sm:col-span-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 text-sm transition">
+          Cek Status Pesanan
+        </button>
+      </form>
+    </section>
+
+    <div id="track-error" class="hidden rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm px-4 py-3 mb-6"></div>
+    <div id="track-result" class="hidden space-y-4"></div>
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
+    <span class="js-brand-name font-semibold text-slate-700">SIM ZEROTWIN</span> &middot; Layanan Cek Pesanan Mandiri
+  </footer>
+
+  <script type="module">
+    import { supabase, PAYMENT_PROOFS_BUCKET } from './js/supabase-config.js';
+    import { getAppSettings, applyBrandToElements } from './js/settings-loader.js';
+    import { formatRupiah, formatDate, normalizeWaPhone, escapeHtml, showToast, getStatusBadge } from './js/utils.js';
+
+    let appSettings = null;
+    let lastQuery = { orderNumber: '', phone: '' };
+
+    async function init() {
+      appSettings = await getAppSettings();
+      applyBrandToElements(appSettings);
+      document.title = `Cek Pesanan — ${appSettings.brand_name || 'SIM ZEROTWIN'}`;
+
+      const params = new URLSearchParams(window.location.search);
+      const ordParam = params.get('order') || '';
+      const waParam = params.get('wa') || '';
+      if (ordParam) document.getElementById('inp-order-number').value = ordParam;
+      if (waParam) document.getElementById('inp-phone').value = waParam;
+      if (ordParam && waParam) runTrack(ordParam, waParam);
+    }
+
+    async function runTrack(orderNumber, phone) {
+      const errBox = document.getElementById('track-error');
+      const resBox = document.getElementById('track-result');
+      const btn = document.getElementById('btn-track');
+      errBox.classList.add('hidden');
+      resBox.classList.add('hidden');
+
+      btn.disabled = true;
+      btn.textContent = 'Mencari pesanan...';
+
+      const { data, error } = await supabase.rpc('track_public_order', {
+        p_order_number: orderNumber.trim(),
+        p_customer_phone: phone.trim(),
+      });
+
+      btn.disabled = false;
+      btn.textContent = 'Cek Status Pesanan';
+
+      if (error || !data?.found) {
+        errBox.textContent = error?.message || data?.message || 'Pesanan tidak ditemukan.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      lastQuery = { orderNumber: data.order_number, phone: phone.trim() };
+      const waAdmin = normalizeWaPhone(appSettings?.whatsapp_number || '62895339584699');
+      const waLink = `https://wa.me/${waAdmin}?text=${encodeURIComponent(`Halo Admin ${appSettings?.brand_name || 'SIM ZEROTWIN'}, saya ingin menanyakan pesanan ${data.order_number} atas nama ${data.customer_name}.`)}`;
+
+      resBox.innerHTML = `
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <div class="text-[11px] font-semibold text-slate-400 uppercase">Nomor Pesanan</div>
+              <div class="text-lg font-extrabold font-mono text-slate-900">${escapeHtml(data.order_number)}</div>
+              <div class="text-xs text-slate-500 mt-0.5">${formatDate(data.order_date)} &middot; ${escapeHtml(data.customer_name)}</div>
+            </div>
+            <div class="flex flex-col items-end gap-1.5">
+              <div class="flex items-center gap-1.5 text-[11px] text-slate-500">Bayar: ${getStatusBadge(data.payment_status)}</div>
+              <div class="flex items-center gap-1.5 text-[11px] text-slate-500">Kirim: ${getStatusBadge(data.status)}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="rounded-2xl bg-slate-50 p-3.5">
+              <div class="text-slate-400 font-semibold mb-1">Metode &amp; Total</div>
+              <div class="font-bold text-slate-900 uppercase">${escapeHtml(data.payment_method)}</div>
+              <div class="text-base font-extrabold text-slate-900 mt-0.5 tabular-nums">${formatRupiah(data.total_amount)}</div>
+            </div>
+            <div class="rounded-2xl bg-slate-50 p-3.5">
+              <div class="text-slate-400 font-semibold mb-1">Kurir &amp; Nomor Resi</div>
+              <div class="font-bold text-slate-900">${escapeHtml(data.courier || 'Belum dikirim')}</div>
+              <div class="font-mono font-semibold text-blue-700 mt-0.5">${escapeHtml(data.tracking_number || '-')}</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-xs font-bold text-slate-700 mb-2">Rincian Produk</div>
+            <div class="divide-y divide-slate-100 rounded-2xl border border-slate-200 overflow-hidden">
+              ${(data.items || []).map((i) => `
+                <div class="px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+                  <div>
+                    <div class="font-bold text-slate-900">${escapeHtml(i.design_name)}</div>
+                    <div class="text-slate-500">${escapeHtml(i.variant)} &middot; x${i.qty}</div>
+                  </div>
+                  <div class="font-bold tabular-nums">${formatRupiah(i.subtotal)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Bukti Pembayaran -->
+          <div class="rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-bold text-slate-900">Bukti Pembayaran</div>
+              ${data.payment_proof_url
+                ? `<a href="${escapeHtml(data.payment_proof_url)}" target="_blank" rel="noopener" class="text-xs font-semibold text-blue-600 hover:underline">Lihat Bukti Terupload &rarr;</a>`
+                : `<span class="text-[11px] font-semibold text-amber-700">Belum diupload</span>`}
+            </div>
+            ${data.payment_status !== 'lunas' ? `
+              <form id="upload-proof-form" class="flex flex-col sm:flex-row gap-2">
+                <input id="proof-file" type="file" accept="image/*,.pdf" required class="flex-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs bg-slate-50" />
+                <button id="btn-upload-proof" type="submit" class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 transition whitespace-nowrap">
+                  ${data.payment_proof_url ? 'Ganti Bukti' : 'Upload Bukti'}
+                </button>
+              </form>
+              <p class="text-[11px] text-slate-400">Format: JPG, PNG, WebP, atau PDF (maks. 5 MB).</p>
+            ` : `<p class="text-xs text-emerald-700 font-medium">Pembayaran sudah dikonfirmasi lunas oleh Admin.</p>`}
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-1">
+            <a href="${waLink}" target="_blank" rel="noopener" class="flex-1 text-center rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold py-2.5 px-4 transition">
+              Hubungi Admin via WhatsApp
+            </a>
+          </div>
+        </div>
+      `;
+
+      resBox.classList.remove('hidden');
+
+      const proofForm = document.getElementById('upload-proof-form');
+      if (proofForm) {
+        proofForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const file = document.getElementById('proof-file').files[0];
+          if (!file) return;
+          if (file.size > 5 * 1024 * 1024) return showToast('Ukuran file maksimal 5 MB.', 'error');
+
+          const upBtn = document.getElementById('btn-upload-proof');
+          upBtn.disabled = true;
+          upBtn.textContent = 'Mengupload...';
+
+          const ext = file.name.split('.').pop();
+          const path = `${lastQuery.orderNumber.toLowerCase()}-${Date.now()}.${ext}`;
+          const { error: upErr } = await supabase.storage.from(PAYMENT_PROOFS_BUCKET).upload(path, file, { upsert: true });
+          if (upErr) {
+            upBtn.disabled = false;
+            upBtn.textContent = 'Upload Bukti';
+            return showToast('Gagal upload bukti: ' + upErr.message, 'error');
+          }
+
+          const publicUrl = supabase.storage.from(PAYMENT_PROOFS_BUCKET).getPublicUrl(path).data.publicUrl;
+          const { data: attData, error: attErr } = await supabase.rpc('attach_payment_proof', {
+            p_order_number: lastQuery.orderNumber,
+            p_customer_phone: lastQuery.phone,
+            p_proof_url: publicUrl,
+          });
+
+          if (attErr || !attData?.success) {
+            upBtn.disabled = false;
+            upBtn.textContent = 'Upload Bukti';
+            return showToast('Gagal menyimpan link bukti: ' + (attErr?.message || attData?.message), 'error');
+          }
+
+          showToast('Bukti pembayaran berhasil diupload!', 'success');
+          await runTrack(lastQuery.orderNumber, lastQuery.phone);
+        });
+      }
+    }
+
+    document.getElementById('track-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runTrack(document.getElementById('inp-order-number').value, document.getElementById('inp-phone').value);
+    });
+
+    init();
+  </script>
+</body>
+</html>
