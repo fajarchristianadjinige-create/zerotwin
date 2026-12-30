@@ -27,14 +27,16 @@ export async function renderProduk(container, { role }) {
           <input name="product_code" required placeholder="Kode Produk (mis. ZT-004)" class="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
           <input name="design_name" required placeholder="Nama Desain" class="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
           <select name="category" class="rounded-xl border border-slate-200 px-3 py-2 text-xs">
-            <option value="Kaos">Kaos</option>
-            <option value="Hoodie">Hoodie</option>
-            <option value="Jaket">Jaket</option>
-            <option value="Kemeja">Kemeja</option>
-            <option value="Celana">Celana</option>
-            <option value="Aksesoris">Aksesoris</option>
+            <option value="Jaket">Jaket (Boxy Outerwear)</option>
+            <option value="Kemeja">Kemeja (Workshirt Zipper)</option>
           </select>
-          <input name="description" placeholder="Deskripsi singkat" class="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+          <select name="material" class="rounded-xl border border-slate-200 px-3 py-2 text-xs">
+            <option value="Cotton Canvas">Kain: Cotton Canvas</option>
+            <option value="Baby Canvas">Kain: Baby Canvas</option>
+            <option value="Cotton Twill">Kain: Cotton Twill</option>
+            <option value="American Drill">Kain: American Drill</option>
+          </select>
+          <input name="description" placeholder="Deskripsi singkat (potongan, detail zipper/kerah)" class="rounded-xl border border-slate-200 px-3 py-2 text-xs sm:col-span-2" />
         </div>
         <button type="submit" class="rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2 transition">Simpan Produk</button>
       </form>
@@ -48,7 +50,7 @@ export async function renderProduk(container, { role }) {
             ${prodList.map((p) => `<option value="${p.id}">${escapeHtml(p.product_code)} — ${escapeHtml(p.design_name)}</option>`).join('')}
           </select>
           <input name="sku_code" required placeholder="Kode SKU (mis. ZT004-HTM-L)" class="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
-          <input name="color" required placeholder="Warna (mis. Hitam)" class="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+          <input name="color" required placeholder="Warna (Navy/Hitam/Krem/Sage/Beige/Putih)" class="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
           <input name="size" required placeholder="Ukuran (mis. M / L / XL)" class="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
           <input name="stock_qty" type="number" min="0" value="0" placeholder="Stok Awal" class="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
           <input name="selling_price" type="number" min="0" required placeholder="Harga Jual (Rp)" class="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
@@ -72,6 +74,7 @@ export async function renderProduk(container, { role }) {
               <th class="px-4 py-2.5">Kode</th>
               <th class="px-4 py-2.5">Nama Desain</th>
               <th class="px-4 py-2.5">Kategori</th>
+              <th class="px-4 py-2.5">Kain</th>
               <th class="px-4 py-2.5">Deskripsi</th>
               <th class="px-4 py-2.5 text-right">Aksi</th>
             </tr>
@@ -81,11 +84,12 @@ export async function renderProduk(container, { role }) {
               <tr>
                 <td class="px-4 py-2.5 font-mono font-semibold">${escapeHtml(p.product_code)}</td>
                 <td class="px-4 py-2.5 font-bold text-slate-900">${escapeHtml(p.design_name)}</td>
-                <td class="px-4 py-2.5">${escapeHtml(p.category)}</td>
+                <td class="px-4 py-2.5 font-semibold">${escapeHtml(p.category)}</td>
+                <td class="px-4 py-2.5 text-slate-600">${escapeHtml(p.material || '-')}</td>
                 <td class="px-4 py-2.5 text-slate-500">${escapeHtml(p.description || '-')}</td>
                 <td class="px-4 py-2.5 text-right whitespace-nowrap space-x-2"><button data-edit-prod="${p.id}" class="text-blue-600 hover:underline font-semibold">Edit</button>${isOwner ? `<button data-del-prod="${p.id}" class="text-rose-600 hover:underline font-semibold">Hapus</button>` : ''}</td>
               </tr>
-            `).join('') || '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Belum ada produk.</td></tr>'}
+            `).join('') || '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">Belum ada produk.</td></tr>'}
           </tbody>
         </table>
       </div>
@@ -138,6 +142,7 @@ export async function renderProduk(container, { role }) {
       product_code: fd.get('product_code').trim().toUpperCase(),
       design_name: fd.get('design_name').trim(),
       category: fd.get('category'),
+      material: fd.get('material') || null,
       description: fd.get('description').trim() || null,
     });
     if (error) return showToast('Gagal menambah produk: ' + error.message, 'error');
@@ -182,7 +187,8 @@ export async function renderProduk(container, { role }) {
       fields: [
         { name: 'product_code', label: 'Kode Produk', value: prod.product_code, required: true },
         { name: 'design_name', label: 'Nama Desain', value: prod.design_name, required: true },
-        { name: 'category', label: 'Kategori', type: 'select', value: prod.category, options: ['Atasan', 'Kaos', 'Hoodie', 'Jaket', 'Kemeja', 'Celana', 'Aksesoris'] },
+        { name: 'category', label: 'Kategori', type: 'select', value: prod.category, options: ['Jaket', 'Kemeja'] },
+        { name: 'material', label: 'Jenis Kain / Material', type: 'select', value: prod.material || 'Cotton Canvas', options: ['Cotton Canvas', 'Baby Canvas', 'Cotton Twill', 'American Drill'] },
         { name: 'description', label: 'Deskripsi', type: 'textarea', value: prod.description || '', full: true },
       ],
       onSubmit: async (fd) => {
@@ -190,6 +196,7 @@ export async function renderProduk(container, { role }) {
           product_code: fd.get('product_code').trim().toUpperCase(),
           design_name: fd.get('design_name').trim(),
           category: fd.get('category'),
+          material: fd.get('material') || null,
           description: fd.get('description').trim() || null,
         }).eq('id', prod.id);
         if (error) { showToast('Gagal menyimpan perubahan: ' + error.message, 'error'); return false; }

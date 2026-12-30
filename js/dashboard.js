@@ -25,7 +25,7 @@ function evalLevels(kpi) {
 
   return {
     sellThrough: sellThrough >= 60 ? 'green' : sellThrough >= 30 ? 'yellow' : 'red',
-    margin: marginPct >= 40 ? 'green' : marginPct >= 25 ? 'yellow' : 'red',
+    margin: marginPct >= 33 ? 'green' : marginPct >= 25 ? 'yellow' : 'red',
     conv: conv >= 3 ? 'green' : conv >= 1 ? 'yellow' : 'red',
     cac: avgMarginUnit <= 0 ? 'yellow' : cac < avgMarginUnit * 0.5 ? 'green' : cac < avgMarginUnit ? 'yellow' : 'red',
     retur: retur <= 3 ? 'green' : retur <= 6 ? 'yellow' : 'red',
@@ -59,49 +59,49 @@ export async function renderDashboard(container) {
       value: `${formatNumber(totalUnitsSold)} unit`,
       sub: topSku ? `Terlaris: ${topSku.design_name} (${topSku.color}/${topSku.size})` : 'Belum ada penjualan',
       level: totalUnitsSold > 0 ? 'green' : 'yellow',
-      decision: 'Tentukan desain untuk produksi ulang',
+      decision: 'Menentukan prioritas restock',
     },
     {
-      title: '2. Sell-Through',
+      title: '2. Sell-Through Rate',
       value: formatPercent(kpi.sell_through_pct),
       sub: `Terjual ${formatNumber(totalUnitsSold)} dari ${formatNumber(totalUnitsSold + Number(kpi.total_stock_available || 0))}`,
       level: levels.sellThrough,
-      decision: 'Nilai kecepatan penjualan koleksi',
+      decision: 'Menilai kecepatan penyerapan drop',
     },
     {
       title: '3. Margin Kontribusi',
       value: formatPercent(kpi.margin_pct),
       sub: formatRupiah(kpi.total_contribution_margin),
       level: levels.margin,
-      decision: 'Atur harga jual & strategi promo',
+      decision: 'Menyesuaikan bundling atau promo',
     },
     {
       title: '4. Rasio Konversi',
       value: formatPercent(kpi.conversion_rate_pct),
-      sub: `${formatNumber(kpi.total_orders)} order / ${formatNumber(kpi.total_visitors)} pengunjung`,
+      sub: `${formatNumber(kpi.total_orders)} transaksi / ${formatNumber(kpi.total_visitors)} kunjungan`,
       level: levels.conv,
-      decision: 'Perbaiki foto, penawaran & katalog',
+      decision: 'Memperbaiki size chart, foto makro, atau CTA',
     },
     {
-      title: '5. CAC (Akuisisi)',
+      title: '5. CAC (Biaya Akuisisi)',
       value: formatRupiah(kpi.cac_amount),
       sub: `Avg margin/unit: ${formatRupiah(kpi.avg_margin_per_unit)}`,
       level: levels.cac,
-      decision: 'Evaluasi efektivitas biaya iklan',
+      decision: 'Mengalokasikan boosting ke konten terbaik',
     },
     {
       title: '6. Retur / Komplain',
       value: formatPercent(kpi.return_complaint_rate_pct),
       sub: `${formatNumber(kpi.total_returns_complaints)} dari ${formatNumber(kpi.total_orders)} order`,
       level: levels.retur,
-      decision: 'Perbaiki standar ukuran & QC',
+      decision: 'Revisi grading ukuran atau QC konveksi',
     },
     {
       title: '7. Repeat Purchase',
       value: formatPercent(kpi.repeat_purchase_rate_pct),
       sub: `${formatNumber(kpi.repeat_customers)} repeat dari ${formatNumber(kpi.total_buying_customers)} pembeli`,
       level: levels.repeat,
-      decision: 'Ukur loyalitas & kekuatan brand',
+      decision: 'Mengukur kekuatan brand & loyalitas',
     },
   ];
 
@@ -127,7 +127,7 @@ export async function renderDashboard(container) {
     actions.push({ level: 'red', text: 'Biaya akuisisi pelanggan (CAC) sudah melebihi margin rata-rata per unit. Pangkas atau optimalkan iklan.' });
   }
   if (levels.retur === 'red') {
-    actions.push({ level: 'red', text: 'Tingkat retur/komplain di atas 6%. Audit ulang tabel ukuran (size chart) dan perketat QC sebelum kirim.' });
+    actions.push({ level: 'red', text: 'Tingkat retur/komplain di atas 6%. Revisi grading ukuran (terutama panjang boxy) dan perketat QC jahitan & zipper konveksi sebelum batch baru dijahit.' });
   }
   if (levels.repeat === 'yellow' || levels.repeat === 'red') {
     actions.push({ level: 'yellow', text: 'Follow-up pelanggan lama lewat modul Pelanggan/CRM dengan template WhatsApp Promo.' });
@@ -146,6 +146,25 @@ export async function renderDashboard(container) {
         <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Sehat</span>
         <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Pantau</span>
         <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Butuh Tindakan</span>
+      </div>
+    </div>
+
+    <!-- Acuan Bisnis Makalah Bab III -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
+      <div class="bg-slate-900 text-white rounded-2xl p-4 text-xs">
+        <div class="text-blue-400 font-bold uppercase text-[10px]">Lini Jaket Boxy (Kanvas/Twill)</div>
+        <div class="mt-1 font-extrabold text-base tabular-nums">Rp190.000 <span class="text-slate-400 font-normal text-[11px]">| VC Rp122.500</span></div>
+        <div class="text-slate-300 mt-0.5">CM Rp67.500 (35,5%) &middot; BEP 168 pcs</div>
+      </div>
+      <div class="bg-slate-900 text-white rounded-2xl p-4 text-xs">
+        <div class="text-emerald-400 font-bold uppercase text-[10px]">Lini Kemeja / Workshirt Zipper</div>
+        <div class="mt-1 font-extrabold text-base tabular-nums">Rp165.000 <span class="text-slate-400 font-normal text-[11px]">| VC Rp106.250</span></div>
+        <div class="text-slate-300 mt-0.5">CM Rp58.750 (35,6%) &middot; BEP 193 pcs</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 text-xs">
+        <div class="text-slate-500 font-bold uppercase text-[10px]">Target Bulanan (Bab III Makalah)</div>
+        <div class="mt-1 font-extrabold text-base text-slate-900 tabular-nums">80 pcs <span class="text-slate-500 font-normal text-[11px]">| Omzet Rp14.200.000</span></div>
+        <div class="text-slate-600 mt-0.5">OPEX Tetap Rp1.300.000 &middot; Target Laba Rp3.750.000</div>
       </div>
     </div>
 

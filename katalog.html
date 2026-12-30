@@ -199,7 +199,28 @@
       document.getElementById('cart-badge').textContent = count;
     }
 
+    function detectTrafficChannel() {
+      const p = new URLSearchParams(window.location.search);
+      const raw = (p.get('src') || p.get('utm_source') || '').toLowerCase();
+      if (raw.includes('ig') || raw.includes('insta')) return 'Instagram';
+      if (raw.includes('tt') || raw.includes('tiktok')) return 'TikTok';
+      if (raw.includes('wa') || raw.includes('whats')) return 'WhatsApp';
+      if (raw.includes('mp') || raw.includes('shopee') || raw.includes('tokped') || raw.includes('market')) return 'Marketplace';
+      return 'Website';
+    }
+
+    async function trackCatalogVisit() {
+      const channel = detectTrafficChannel();
+      const key = `zt_visit_${new Date().toISOString().slice(0, 10)}_${channel}`;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+      try {
+        await supabase.rpc('record_catalog_visit', { p_channel: channel, p_is_lead: false });
+      } catch (_) {}
+    }
+
     async function loadCatalog() {
+      trackCatalogVisit();
       appSettings = await getAppSettings();
       applyBrandToElements(appSettings);
       document.title = `Katalog — ${appSettings.brand_name || 'SIM ZEROTWIN'}`;
@@ -449,6 +470,11 @@
       }
       saveCart();
       document.getElementById('detail-modal').classList.add('hidden');
+      const leadKey = `zt_lead_${new Date().toISOString().slice(0, 10)}`;
+      if (!sessionStorage.getItem(leadKey)) {
+        sessionStorage.setItem(leadKey, '1');
+        supabase.rpc('record_catalog_visit', { p_channel: detectTrafficChannel(), p_is_lead: true }).then(() => {});
+      }
       showToast('Produk ditambahkan ke keranjang.', 'success');
     });
 

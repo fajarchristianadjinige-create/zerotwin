@@ -2,8 +2,8 @@ import { supabase, DEFAULT_WHATSAPP_NUMBER } from './supabase-config.js';
 
 export const DEFAULT_SETTINGS = {
   id: 'default',
-  brand_name: 'SIM ZEROTWIN',
-  brand_tagline: 'Sistem Informasi Manajemen & Katalog',
+  brand_name: 'ZEROTWIN',
+  brand_tagline: 'UNPREDICTABLE — Back to Zero, Beyond Time',
   logo_url: '',
   whatsapp_number: DEFAULT_WHATSAPP_NUMBER,
   wa_tpl_checkout:
